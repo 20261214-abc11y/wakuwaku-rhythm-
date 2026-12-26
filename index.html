@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>コンコン！キツツキ・リズム</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #87d6ff;
+      font-family: "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", "Yu Gothic", "Meiryo", sans-serif;
+      touch-action: none;
+    }
+
+    #game-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* プレイ中の戻るボタン */
+    #back-btn {
+      position: absolute;
+      top: max(12px, env(safe-area-inset-top));
+      right: 12px;
+      z-index: 20;
+      display: none;
+      padding: 8px 14px;
+      border: 3px solid #6b3e1e;
+      border-radius: 20px;
+      background: #fff6d6;
+      color: #6b3e1e;
+      font-size: 14px;
+      font-weight: bold;
+      box-shadow: 0 3px 0 #6b3e1e;
+      cursor: pointer;
+    }
+    #back-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #6b3e1e;
+    }
+
+    /* オーバーレイ共通（タイトル・リザルト） */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(25, 55, 35, 0.45);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+    }
+
+    .card {
+      width: 100%;
+      max-width: 360px;
+      background: #fffdf5;
+      border: 5px solid #6b3e1e;
+      border-radius: 26px;
+      padding: 24px 20px…
