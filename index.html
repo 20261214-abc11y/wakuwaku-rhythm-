@@ -1067,3 +1067,512 @@
         }
       }
       /* === ここまで2/4（このすぐ下に3/4を貼り付けてください） === */
+/* === ここから3/4 === */
+      function showOverlay(mode) {
+        titleOverlay.classList.toggle("active", mode === "title");
+        menuOverlay.classList.toggle("active", mode === "menu");
+        resultOverlay.classList.toggle("active", mode === "result");
+        backBtn.style.display = mode === "playing" ? "block" : "none";
+      }
+
+      function applyRankPill(el, rank, isNew) {
+        el.className = "rank-pill";
+        if (isNew) { el.classList.add("pill-new"); el.textContent = "NEW! あそべるよ"; return; }
+        el.textContent = RANK_LABEL[rank] || "未プレイ";
+        if (rank === "perfect") el.classList.add("pill-perfect");
+        else if (rank === "high") el.classList.add("pill-high");
+        else if (rank === "ok") el.classList.add("pill-ok");
+        else if (rank === "try") el.classList.add("pill-try");
+      }
+
+      function refreshMenuUI() {
+        const s1 = saveData.stages[1];
+        applyRankPill(document.getElementById("s1-rank-pill"), s1.bestRank, false);
+        document.getElementById("s1-best-txt").textContent = s1.bestRank !== "none" ? ("ベスト " + s1.bestRate + "%") : "";
+
+        const s2 = saveData.stages[2], u2 = saveData.stage2Unlocked;
+        stage2Card.classList.toggle("locked", !u2);
+        document.getElementById("s2-icon").textContent = u2 ? "💮" : "🔒";
+        document.getElementById("s2-name").textContent = u2 ? "ポンポン！ハンコおし" : "ハンコおし（ロック中）";
+        document.getElementById("s2-desc").textContent = u2 ? "書類にハンコ！「ピッ！ピッ！」の合図で3連押し！" : "STAGE 1を「平凡」以上(60%〜)でクリアすると解放！";
+        document.getElementById("s2-record").style.display = u2 ? "flex" : "none";
+        if (u2) {
+          applyRankPill(document.getElementById("s2-rank-pill"), s2.bestRank, s2.bestRank === "none");
+          document.getElementById("s2-best-txt").textContent = s2.bestRank !== "none" ? ("ベスト " + s2.bestRate + "%") : "";
+        }
+
+        const s3 = saveData.stages[3], u3 = saveData.stage3Unlocked;
+        stage3Card.classList.toggle("locked", !u3);
+        document.getElementById("s3-icon").textContent = u3 ? "🌙" : "🔒";
+        document.getElementById("s3-name").textContent = u3 ? "つきよの くノ一ジャンプ" : "くノ一ジャンプ（ロック中）";
+        document.getElementById("s3-desc").textContent = u3 ? "満月のお城を駆け抜けろ！和笛の合図で大ジャンプ！" : "STAGE 2を「平凡」以上(60%〜)でクリアすると解放！";
+        document.getElementById("s3-record").style.display = u3 ? "flex" : "none";
+        if (u3) {
+          applyRankPill(document.getElementById("s3-rank-pill"), s3.bestRank, s3.bestRank === "none");
+          document.getElementById("s3-best-txt").textContent = s3.bestRank !== "none" ? ("ベスト " + s3.bestRate + "%") : "";
+        }
+
+        const s4 = saveData.stages[4], u4 = saveData.stage4Unlocked;
+        stage4Card.classList.toggle("locked", !u4);
+        document.getElementById("s4-icon").textContent = u4 ? "🎉" : "🔒";
+        document.getElementById("s4-name").textContent = u4 ? "ごちゃまぜ1（リミックス）" : "ごちゃまぜ1（ロック中）";
+        document.getElementById("s4-desc").textContent = u4 ? "3つのゲームが次々登場！約93秒の特別リミックス！" : "STAGE 3を「平凡」以上(60%〜)でクリアすると解放！";
+        document.getElementById("s4-record").style.display = u4 ? "flex" : "none";
+        if (u4) {
+          applyRankPill(document.getElementById("s4-rank-pill"), s4.bestRank, s4.bestRank === "none");
+          document.getElementById("s4-best-txt").textContent = s4.bestRank !== "none" ? ("ベスト " + s4.bestRate + "%") : "";
+        }
+      }
+
+      function stopGameCleanly() {
+        if (schedulerTimer !== null) { clearInterval(schedulerTimer); schedulerTimer = null; }
+        if (songGain && audioCtx) {
+          try {
+            songGain.gain.cancelScheduledValues(audioCtx.currentTime);
+            songGain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+            songGain.disconnect();
+          } catch (e) {}
+          songGain = null;
+        }
+      }
+
+      function openMenu() { stopGameCleanly(); screenMode = "menu"; refreshMenuUI(); showOverlay("menu"); }
+      function openTitle() { stopGameCleanly(); screenMode = "title"; showOverlay("title"); }
+
+      async function startStage(stageId) {
+        ensureAudio();
+        if (audioCtx.state === "suspended") { try { await audioCtx.resume(); } catch (e) {} }
+        stopGameCleanly(); createFreshSongGain();
+        activeStage = stageId; newlyUnlockedStageId = 0;
+
+        rawScore = 0; combo = 0; maxCombo = 0;
+        perfectCount = 0; goodCount = 0; missCount = 0; extraMissCount = 0;
+        lastTapRawTime = -10; finishedTriggered = false;
+        particles = []; floatingTexts = [];
+        sceneFlash = 0; lastEffGame = (stageId === 4 ? 1 : stageId);
+
+        treeShake = 0; masterPeckTime = -10; playerPeckTime = -10;
+        playerExpr = "normal"; playerExprUntil = 0; treeHoles = []; wormPopProgress = 0;
+
+        stampHitTime = -10; stampX = 210; stampTargetX = 210; deskShake = 0;
+        bossExpr = "normal"; bossExprUntil = 0; bossCallText = ""; bossCallUntil = 0;
+        bossPopTime = -10; badStampMarks = [];
+
+        ninjaJumpStart = -10; ninjaJumpDur = 0.45; ninjaJumpHeight = 95; ninjaJumpIsBig = false;
+        ninjaExpr = "normal"; ninjaExprUntil = 0; ninjaStumbleUntil = 0;
+        ninjaCallText = ""; ninjaCallUntil = 0; ninjaMoonFlash = 0;
+
+        songStartTime = audioCtx.currentTime + 0.18;
+        nextScheduleStep = 0;
+        if (stageId === 1) { buildStage1Chart(); playPlayerPeckSound("perfect"); }
+        else if (stageId === 2) { buildStage2Chart(); playStampSound("perfect", false); }
+        else if (stageId === 3) { buildStage3Chart(); playNinjaJumpSound("perfect", false); }
+        else { buildStage4RemixChart(); playUISound("ok"); }
+
+        screenMode = "playing"; showOverlay("playing");
+        runScheduler();
+        schedulerTimer = setInterval(runScheduler, 25);
+      }
+
+      function showResult() {
+        stopGameCleanly(); screenMode = "result";
+        const maxScore = Math.max(1, playerNotes.length * 100);
+        const rate = Math.round((Math.max(0, rawScore) / maxScore) * 100);
+        const isAllPerfect = (perfectCount === playerNotes.length && extraMissCount === 0);
+
+        let rankKey = "try";
+        if (isAllPerfect) rankKey = "perfect";
+        else if (rate >= 85) rankKey = "high";
+        else if (rate >= 60) rankKey = "ok";
+
+        newlyUnlockedStageId = 0;
+        if (activeStage === 1 && rate >= 60 && !saveData.stage2Unlocked) {
+          saveData.stage2Unlocked = true; newlyUnlockedStageId = 2;
+        } else if (activeStage === 2 && rate >= 60 && !saveData.stage3Unlocked) {
+          saveData.stage3Unlocked = true; newlyUnlockedStageId = 3;
+        } else if (activeStage === 3 && rate >= 60 && !saveData.stage4Unlocked) {
+          saveData.stage4Unlocked = true; newlyUnlockedStageId = 4;
+        }
+
+        const stSave = saveData.stages[activeStage];
+        if (rate > stSave.bestRate) stSave.bestRate = rate;
+        if (RANK_ORDER[rankKey] > RANK_ORDER[stSave.bestRank]) stSave.bestRank = rankKey;
+        writeSave();
+
+        const stageTitles = {
+          1: "STAGE 1：コンコン！キツツキ・リズム",
+          2: "STAGE 2：ポンポン！ハンコおし",
+          3: "STAGE 3：つきよの くノ一ジャンプ",
+          4: "REMIX：ごちゃまぜ1"
+        };
+        document.getElementById("res-stage-label").textContent = stageTitles[activeStage];
+
+        const rankText = document.getElementById("rank-text");
+        const rankComment = document.getElementById("rank-comment");
+        rankText.className = "rank-title rank-" + rankKey;
+        rankText.textContent = RANK_LABEL[rankKey];
+
+        const allComments = {
+          1: { perfect: "でんせつの キツツキ・マスターだ！", high: "すばらしい リズムかん！お師匠さんもニッコリ！", ok: "まずまずの コンコン！つぎはハイレベルをめざそう！", try: "お師匠さんの音を よく聞いてチャレンジしよう！" },
+          2: { perfect: "でんせつの ハンコ職人！ネコかちょうも大感動！", high: "バツグンの仕事さばき！3連押しもバッチリ！", ok: "ていねいなお仕事！つぎはハイレベルをめざそう！", try: "「ピッ！ピッ！」の合図に気をつけてもういちど！" },
+          3: { perfect: "満月に輝く でんせつの くノ一マスター!!", high: "お見事！華麗な大ジャンプでお城を駆け抜けた！", ok: "まずまずの身のこなし！つぎはハイレベルをめざそう！", try: "拍子木と和笛の合図をよく聞いて跳んでみよう！" },
+          4: { perfect: "ぜんぶ完璧!! きみこそ わくわくリズムの伝説だ!!", high: "おみごと!! 3つのゲームを華麗に制覇した!!", ok: "ごちゃまぜ1 クリア!! つぎはハイレベルをめざそう！", try: "場面の切り替わりに気をつけて もういちど挑戦しよう！" }
+        };
+        rankComment.textContent = allComments[activeStage][rankKey];
+
+        if (newlyUnlockedStageId === 2) {
+          unlockBanner.innerHTML = "🎉 あたらしいミニゲーム<br>『ハンコおし』が あそべるようになったよ！";
+          unlockBanner.style.display = "block";
+          playNewStageBtn.textContent = "『ハンコおし』であそぶ！";
+          playNewStageBtn.style.display = "block";
+        } else if (newlyUnlockedStageId === 3) {
+          unlockBanner.innerHTML = "🌙 あたらしいミニゲーム<br>『つきよの くノ一ジャンプ』が 解放されたよ！";
+          unlockBanner.style.display = "block";
+          playNewStageBtn.textContent = "『くノ一ジャンプ』であそぶ！";
+          playNewStageBtn.style.display = "block";
+        } else if (newlyUnlockedStageId === 4) {
+          unlockBanner.innerHTML = "🌟 特別リミックスステージ<br>『ごちゃまぜ1』が 解放されたよ！";
+          unlockBanner.style.display = "block";
+          playNewStageBtn.textContent = "『ごちゃまぜ1』であそぶ！";
+          playNewStageBtn.style.display = "block";
+        } else {
+          unlockBanner.style.display = "none";
+          playNewStageBtn.style.display = "none";
+        }
+
+        document.getElementById("res-rate").textContent = rate + "%";
+        document.getElementById("res-combo").textContent = String(maxCombo);
+        document.getElementById("res-perfect").textContent = String(perfectCount);
+        document.getElementById("res-good").textContent = String(goodCount);
+        document.getElementById("res-miss").textContent = String(missCount);
+        document.getElementById("res-extra").textContent = String(extraMissCount);
+        showOverlay("result");
+      }
+
+      function shakeLockedCard(cardEl) {
+        playUISound("lock");
+        cardEl.classList.remove("shake"); void cardEl.offsetWidth; cardEl.classList.add("shake");
+      }
+
+      goMenuBtn.addEventListener("click", () => { ensureAudio(); playUISound("ok"); openMenu(); });
+      menuToTitleBtn.addEventListener("click", () => { ensureAudio(); playUISound("ok"); openTitle(); });
+      stage1Card.addEventListener("click", () => startStage(1));
+      stage2Card.addEventListener("click", () => { ensureAudio(); if (saveData.stage2Unlocked) startStage(2); else shakeLockedCard(stage2Card); });
+      stage3Card.addEventListener("click", () => { ensureAudio(); if (saveData.stage3Unlocked) startStage(3); else shakeLockedCard(stage3Card); });
+      stage4Card.addEventListener("click", () => { ensureAudio(); if (saveData.stage4Unlocked) startStage(4); else shakeLockedCard(stage4Card); });
+      resetSaveBtn.addEventListener("click", () => {
+        if (window.confirm("クリアきろくや解放状態をリセットしてもよろしいですか？")) {
+          const keepOffset = saveData.offsetMs;
+          saveData = createDefaultSave(); saveData.offsetMs = keepOffset;
+          writeSave(); refreshMenuUI();
+        }
+      });
+      retryBtn.addEventListener("click", () => startStage(activeStage));
+      resToMenuBtn.addEventListener("click", () => { ensureAudio(); playUISound("ok"); openMenu(); });
+      playNewStageBtn.addEventListener("click", () => { if (newlyUnlockedStageId) startStage(newlyUnlockedStageId); });
+      backBtn.addEventListener("click", (e) => { e.stopPropagation(); openMenu(); });
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && audioCtx && audioCtx.state === "suspended" && screenMode === "playing") audioCtx.resume();
+      });
+
+      // ==========================================
+      // パーティクル・全ステージ統合タップ判定
+      // ==========================================
+      function spawnParticles(x, y, mode) {
+        const count = (mode === "gold" || mode === "sakura") ? 14 : (mode === "red" ? 10 : 7);
+        for (let i = 0; i < count; i++) {
+          if (particles.length > 100) particles.shift();
+          const angle = mode === "wood" ? (-Math.PI * 0.4 + Math.random() * Math.PI * 0.8) : (Math.random() * Math.PI * 2);
+          const speed = mode === "sakura" ? (1.8 + Math.random() * 4.2) : (2.4 + Math.random() * 4.6);
+          let color = "#d7a86e";
+          if (mode === "gold") color = Math.random() > 0.4 ? "#ffd54f" : "#fff176";
+          else if (mode === "red") color = Math.random() > 0.45 ? "#ff5252" : "#ff8a80";
+          else if (mode === "wood") color = Math.random() > 0.5 ? "#d7a86e" : "#8d5524";
+          else if (mode === "sakura") color = Math.random() > 0.35 ? "#ff9ebb" : "#ffe0ec";
+          else if (mode === "smoke") color = Math.random() > 0.5 ? "#cfd8dc" : "#ffffff";
+          particles.push({
+            x, y, vx: Math.cos(angle) * speed - (mode === "sakura" ? 1.5 : 0),
+            vy: Math.sin(angle) * speed - (mode === "wood" ? 2.5 : 1.6),
+            size: mode === "gold" ? (5 + Math.random() * 5) : (4 + Math.random() * 4.5),
+            color, star: mode === "gold", petal: mode === "sakura",
+            life: 1.0, decay: mode === "sakura" ? 0.022 : (0.032 + Math.random() * 0.024),
+            rot: Math.random() * Math.PI * 2, vRot: (Math.random() - 0.5) * 0.3
+          });
+        }
+      }
+
+      function spawnFloatingText(text, x, y, color) { floatingTexts.push({ text, x, y, color, life: 1.0, vy: -1.45 }); }
+      function addTreeHole(y) {
+        treeHoles.push({ y: y + (Math.random() - 0.5) * 14, r: 4 + Math.random() * 3 });
+        if (treeHoles.length > 18) treeHoles.shift();
+      }
+      function getSlotX(docType, slotIdx) { return docType === "triple" ? (130 + slotIdx * 80) : 210; }
+
+      function handleGameTap(e) {
+        if (screenMode !== "playing" || !audioCtx) return;
+        if (e.target.closest("button, input")) return;
+        e.preventDefault();
+
+        const rawNow = audioCtx.currentTime;
+        if (rawNow - lastTapRawTime < 0.035) return;
+        lastTapRawTime = rawNow;
+
+        const tapTime = rawNow - (saveData.offsetMs / 1000);
+        const currentBeat = (tapTime - songStartTime) / secPerBeat;
+        const currentBar = Math.floor(currentBeat / 4);
+        const effGame = getEffectiveGame(currentBar);
+        const meta = barMetaMap.get(currentBar);
+
+        let closest = null, minAbsDiff = Infinity;
+        for (let i = 0; i < playerNotes.length; i++) {
+          const n = playerNotes[i];
+          if (n.state !== "pending") continue;
+          const absDiff = Math.abs(tapTime - n.time);
+          if (absDiff < minAbsDiff) { minAbsDiff = absDiff; closest = n; }
+        }
+
+        // ヒット時はノートの所属ゲーム(closest.game)で処理し、場面転換境界のズレをゼロに！
+        if (closest && minAbsDiff <= GOOD_WINDOW) {
+          const isPerf = minAbsDiff <= PERFECT_WINDOW;
+          closest.state = isPerf ? "perfect" : "good";
+          if (isPerf) { perfectCount++; rawScore += 100; } else { goodCount++; rawScore += 70; }
+          combo++; if (combo > maxCombo) maxCombo = combo;
+
+          if (closest.game === 1) {
+            playerPeckTime = rawNow;
+            treeShake = isPerf ? 9 : 6;
+            playerExpr = "happy"; playerExprUntil = rawNow + (isPerf ? 0.35 : 0.25);
+            playPlayerPeckSound(closest.state);
+            spawnParticles(165, 475, isPerf ? "gold" : "wood"); addTreeHole(475);
+            spawnFloatingText(isPerf ? "ピッタリ！" : "おしい！", 230, 415, isPerf ? "#ff8f00" : "#2e7d32");
+          } else if (closest.game === 2) {
+            stampHitTime = rawNow;
+            const doc = stampDocs.find((d) => d.id === closest.docId);
+            const sx = doc ? getSlotX(doc.type, closest.slotIdx) : 210;
+            stampX = sx; stampTargetX = sx;
+            if (doc) {
+              doc.stamps[closest.slotIdx] = closest.state;
+              if (doc.type === "single" || closest.slotIdx === 2) {
+                doc.exitStartTime = Math.min(doc.lastHitTime + 0.28, Math.max(doc.lastHitTime + 0.14, rawNow + 0.13));
+              }
+            }
+            deskShake = closest.isTripleLast ? 10 : (isPerf ? 7 : 5);
+            playStampSound(closest.state, closest.isTripleLast);
+            spawnParticles(sx, 455, (isPerf || closest.isTripleLast) ? "gold" : "red");
+            if (closest.isTripleLast) {
+              bossExpr = "happy"; bossExprUntil = rawNow + 0.65;
+              bossCallText = isPerf ? "カンペキ!!" : "ナイス3れん！"; bossCallUntil = rawNow + 0.60;
+              spawnFloatingText("3れんバッチリ！", 210, 355, "#e65100");
+            } else {
+              spawnFloatingText(isPerf ? "ピッタリ！" : "おしい！", sx, 365, isPerf ? "#ff6f00" : "#2e7d32");
+            }
+          } else {
+            ninjaJumpStart = rawNow;
+            ninjaJumpIsBig = closest.isBig;
+            ninjaJumpDur = closest.isBig ? (secPerBeat * 1.88) : (secPerBeat * 0.92);
+            ninjaJumpHeight = closest.isBig ? 225 : 95;
+            ninjaExpr = "happy"; ninjaExprUntil = rawNow + (closest.isBig ? 0.95 : 0.40);
+            playNinjaJumpSound(closest.state, closest.isBig);
+            if (closest.isBig) {
+              ninjaMoonFlash = 1.0;
+              spawnParticles(120, 470, "sakura"); spawnParticles(120, 450, "gold");
+              spawnFloatingText(isPerf ? "華麗な大ジャンプ!!" : "大ジャンプ！", 195, 310, "#ffd54f");
+            } else {
+              spawnParticles(120, 515, isPerf ? "sakura" : "smoke");
+              spawnFloatingText(isPerf ? "ピッタリ！" : "おしい！", 160, 430, isPerf ? "#ffd54f" : "#81c784");
+            }
+          }
+          return;
+        }
+
+        // 判定外（空振り）処理
+        if (effGame === 1) {
+          playerPeckTime = rawNow;
+          const isPlayerTurnZone = (meta && meta.game === 1 && meta.role === "player") || (closest && closest.game === 1 && Math.abs(tapTime - closest.time) < 0.45);
+          if (isPlayerTurnZone) {
+            extraMissCount++; rawScore -= 20; combo = 0;
+            playerExpr = "miss"; playerExprUntil = rawNow + 0.35;
+            playPlayerPeckSound("miss"); spawnFloatingText("スカッ！", 235, 420, "#d32f2f");
+          } else {
+            playPlayerPeckSound("soft");
+            if (currentBar >= 2 && currentBar < totalBars - 1) spawnFloatingText("まだだよ！", 235, 420, "#5c6bc0");
+          }
+        } else if (effGame === 2) {
+          stampHitTime = rawNow;
+          if (currentBar >= 2 && currentBar < totalBars - 1) {
+            extraMissCount++; rawScore -= 20; combo = 0; deskShake = 4;
+            bossExpr = "miss"; bossExprUntil = rawNow + 0.45;
+            playStampSound("miss", false);
+            badStampMarks.push({ x: stampX + (Math.random() - 0.5) * 24, y: 460 + (Math.random() - 0.5) * 20, life: 1.0 });
+            spawnFloatingText("ズレた！", stampX, 370, "#d32f2f");
+          } else { playStampSound("soft", false); }
+        } else {
+          const isAirborne = (rawNow - ninjaJumpStart) >= 0 && (rawNow - ninjaJumpStart) < ninjaJumpDur;
+          if (currentBar >= 2 && currentBar < totalBars - 1) {
+            extraMissCount++; rawScore -= 20; combo = 0;
+            ninjaExpr = "miss"; ninjaExprUntil = rawNow + 0.35;
+            playNinjaJumpSound("miss", false);
+            if (!isAirborne) { ninjaJumpStart = rawNow; ninjaJumpDur = 0.24; ninjaJumpHeight = 42; ninjaJumpIsBig = false; }
+            spawnFloatingText("早いよ！", 160, 435, "#ff8a80");
+          } else {
+            playNinjaJumpSound("soft", false);
+            if (!isAirborne) { ninjaJumpStart = rawNow; ninjaJumpDur = 0.24; ninjaJumpHeight = 42; ninjaJumpIsBig = false; }
+          }
+        }
+      }
+      canvas.addEventListener("pointerdown", handleGameTap, { passive: false });
+
+      // ==========================================
+      // キャラクター＆背景描画パーツ（前半）
+      // ==========================================
+      function drawStar(x, y, r, color) {
+        ctx.save(); ctx.translate(x, y); ctx.beginPath();
+        for (let i = 0; i < 5; i++) {
+          const a1 = (i * 2 * Math.PI) / 5 - Math.PI / 2, a2 = a1 + Math.PI / 5;
+          if (i === 0) ctx.moveTo(Math.cos(a1) * r, Math.sin(a1) * r);
+          else ctx.lineTo(Math.cos(a1) * r, Math.sin(a1) * r);
+          ctx.lineTo(Math.cos(a2) * (r * 0.45), Math.sin(a2) * (r * 0.45));
+        }
+        ctx.closePath(); ctx.fillStyle = color; ctx.fill(); ctx.restore();
+      }
+
+      function drawWoodpecker(x, y, opts) {
+        const { scale = 1, isMaster = false, bob = 0, peckOffset = 0, expr = "normal" } = opts;
+        ctx.save(); ctx.translate(x, y + bob); ctx.scale(scale, scale);
+        ctx.translate(20, 28); ctx.rotate(-peckOffset * 0.42); ctx.translate(-20, -28);
+
+        ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 4; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(-10, 26); ctx.lineTo(-26, 22); ctx.moveTo(-10, 32); ctx.lineTo(-26, 30); ctx.stroke();
+        ctx.fillStyle = isMaster ? "#2c3e50" : "#37474f";
+        ctx.beginPath(); ctx.moveTo(26, 20); ctx.lineTo(54, 48); ctx.lineTo(36, 54); ctx.lineTo(14, 28); ctx.closePath(); ctx.fill();
+
+        ctx.fillStyle = isMaster ? "#34495e" : "#455a64"; ctx.beginPath(); ctx.ellipse(8, 12, 28, 34, -0.25, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#fffdf7"; ctx.beginPath(); ctx.ellipse(-4, 14, 17, 25, -0.15, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = isMaster ? "#22313f" : "#2f3e46"; ctx.beginPath(); ctx.ellipse(16, 16, 13, 21, -0.3, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = "#fffdf7"; ctx.beginPath(); ctx.arc(0, -22, 22, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = isMaster ? "#2c3e50" : "#37474f"; ctx.beginPath(); ctx.arc(3, -22, 22, -Math.PI * 0.65, Math.PI * 0.45); ctx.fill();
+        ctx.fillStyle = isMaster ? "#c62828" : "#ff5252";
+        ctx.beginPath(); ctx.moveTo(-6, -42); ctx.quadraticCurveTo(10, -64, 26, -40); ctx.quadraticCurveTo(14, -44, 6, -38); ctx.closePath(); ctx.fill();
+
+        ctx.fillStyle = isMaster ? "#ffb300" : "#ffca28"; ctx.strokeStyle = "#8d5524"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-18, -28); ctx.lineTo(-50, -21); ctx.lineTo(-18, -14); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "rgba(255, 138, 128, 0.55)"; ctx.beginPath(); ctx.ellipse(-6, -13, 5.5, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+
+        ctx.strokeStyle = "#222"; ctx.fillStyle = "#222"; ctx.lineWidth = 2.8;
+        if (expr === "happy") { ctx.beginPath(); ctx.arc(-8, -23, 5, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
+        else if (expr === "miss") {
+          ctx.beginPath(); ctx.moveTo(-13, -27); ctx.lineTo(-6, -23); ctx.lineTo(-13, -19); ctx.stroke();
+          ctx.fillStyle = "#29b6f6"; ctx.beginPath(); ctx.arc(10, -30, 4, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.beginPath(); ctx.arc(-9, -24, 4.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(-10.5, -25.5, 1.5, 0, Math.PI * 2); ctx.fill();
+        }
+        if (isMaster) {
+          ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 4.5;
+          ctx.beginPath(); ctx.moveTo(-16, -32); ctx.quadraticCurveTo(-8, -36, 0, -31); ctx.stroke();
+          ctx.fillStyle = "#e53935"; ctx.beginPath(); ctx.ellipse(2, -1, 18, 6, -0.15, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawCelebrationWorm(x, y, progress) {
+        if (progress <= 0) return;
+        ctx.save(); ctx.translate(x, y); const popX = progress * 34;
+        ctx.fillStyle = "#3e220f"; ctx.beginPath(); ctx.ellipse(0, 0, 12, 16, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#8bc34a"; ctx.beginPath(); ctx.arc(popX * 0.45, 0, 11, 0, Math.PI * 2); ctx.arc(popX, -4, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#222"; ctx.beginPath(); ctx.arc(popX + 4, -7, 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#222"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(popX + 3, -2, 3.5, 0.1, Math.PI * 0.85); ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawCatBoss(x, y, bob, expr, popAmt) {
+        ctx.save(); ctx.translate(x, y + bob - popAmt * 14);
+        const sc = 1 + popAmt * 0.12; ctx.scale(sc, sc);
+        ctx.fillStyle = "#37474f"; drawRoundedRect(-32, 18, 64, 34, 14); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(-10, 18); ctx.lineTo(10, 18); ctx.lineTo(0, 38); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#e53935"; ctx.beginPath(); ctx.moveTo(-4, 21); ctx.lineTo(4, 21); ctx.lineTo(6, 44); ctx.lineTo(0, 50); ctx.lineTo(-6, 44); ctx.closePath(); ctx.fill();
+
+        ctx.fillStyle = "#ffb74d"; ctx.strokeStyle = "#5d3a1a"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(-24, -12); ctx.lineTo(-28, -38); ctx.lineTo(-6, -24); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(24, -12); ctx.lineTo(28, -38); ctx.lineTo(6, -24); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#ffe082"; ctx.beginPath(); ctx.ellipse(0, -4, 30, 25, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = "#e65100"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(0, -28); ctx.lineTo(0, -18); ctx.moveTo(-7, -26); ctx.lineTo(-5, -18); ctx.moveTo(7, -26); ctx.lineTo(5, -18); ctx.stroke();
+
+        ctx.strokeStyle = "#3e2723"; ctx.lineWidth = 2.5; ctx.fillStyle = "rgba(255,255,255,0.65)";
+        ctx.beginPath(); ctx.arc(-11, -5, 8.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(11, -5, 8.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-2.5, -5); ctx.lineTo(2.5, -5); ctx.stroke();
+
+        ctx.fillStyle = "#222"; ctx.strokeStyle = "#222"; ctx.lineWidth = 2.4;
+        if (expr === "happy") {
+          ctx.beginPath(); ctx.arc(-11, -4, 4, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+          ctx.beginPath(); ctx.arc(11, -4, 4, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+        } else if (expr === "miss") {
+          ctx.beginPath(); ctx.moveTo(-14, -8); ctx.lineTo(-8, -2); ctx.moveTo(-8, -8); ctx.lineTo(-14, -2);
+          ctx.moveTo(8, -8); ctx.lineTo(14, -2); ctx.moveTo(14, -8); ctx.lineTo(8, -2); ctx.stroke();
+        } else {
+          const er = expr === "call" ? 3.6 : 3;
+          ctx.beginPath(); ctx.arc(-11, -5, er, 0, Math.PI * 2); ctx.arc(11, -5, er, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.strokeStyle = "#5d3a1a"; ctx.lineWidth = 2.2;
+        if (expr === "call") { ctx.fillStyle = "#ef5350"; ctx.beginPath(); ctx.ellipse(0, 9, 6, 6.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+        else { ctx.beginPath(); ctx.moveTo(-6, 7); ctx.quadraticCurveTo(-3, 11, 0, 7); ctx.quadraticCurveTo(3, 11, 6, 7); ctx.stroke(); }
+        ctx.restore();
+      }
+
+      function drawStampMark(x, y, label, isGold) {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(-0.08);
+        ctx.strokeStyle = "#d50000"; ctx.fillStyle = isGold ? "rgba(255, 235, 59, 0.25)" : "rgba(213, 0, 0, 0.08)";
+        ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, 0, 19, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = "#d50000"; ctx.font = "900 22px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(label, 0, 1); ctx.restore();
+      }
+
+      function drawDocument(doc, docX, now) {
+        ctx.save(); ctx.translate(docX, 465);
+        const isTriple = doc.type === "triple", w = isTriple ? 286 : 196, h = 166;
+        ctx.fillStyle = "rgba(60, 35, 15, 0.22)"; drawRoundedRect(-w / 2 + 6, -h / 2 + 8, w, h, 12); ctx.fill();
+        ctx.fillStyle = isTriple ? "#fff0f5" : "#ffffff";
+        ctx.strokeStyle = isTriple ? "#e91e63" : "#78909c"; ctx.lineWidth = isTriple ? 4.5 : 3;
+        drawRoundedRect(-w / 2, -h / 2, w, h, 12); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = isTriple ? "#ff4081" : "#64b5f6"; drawRoundedRect(-w / 2 + 12, -h / 2 + 12, w - 24, 24, 6); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.font = "900 13px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(isTriple ? "★ 至急！ 3れんおし書類 ★" : "おしごと 書類", 0, -h / 2 + 24);
+        ctx.fillStyle = isTriple ? "#f8bbd0" : "#cfd8dc";
+        ctx.fillRect(-w / 2 + 18, -h / 2 + 46, w * 0.52, 6); ctx.fillRect(-w / 2 + 18, -h / 2 + 58, w * 0.36, 5);
+
+        const slotCount = isTriple ? 3 : 1;
+        for (let s = 0; s < slotCount; s++) {
+          const sx = isTriple ? (-80 + s * 80) : 0;
+          const glow = isTriple && doc.cueTime2 && now >= doc.cueTime2 && now < doc.cueTime2 + 0.35;
+          ctx.save(); ctx.translate(sx, 22);
+          if (glow) { ctx.fillStyle = "rgba(255, 235, 59, 0.5)"; ctx.beginPath(); ctx.arc(0, 0, 31, 0, Math.PI * 2); ctx.fill(); }
+          ctx.setLineDash([5, 4]); ctx.strokeStyle = isTriple ? "#e91e63" : "#ef5350"; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+          const st = doc.stamps[s];
+          if (st === "perfect" || st === "good") drawStampMark(0, 0, isTriple ? (s === 2 ? "完" : String(s + 1)) : "済", st === "perfect");
+          else { ctx.fillStyle = "rgba(233, 30, 99, 0.35)"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(isTriple ? String(s + 1) : "印", 0, 1); }
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      function drawStampTool(x, y, pressAmt, bob) {
+        ctx.save(); ctx.translate(x, y + pressAmt * 98 + (1 - pressAmt) * bob);
+        if (pressAmt > 0.65) {
+          ctx.strokeStyle = "rgba(255, 82, 82, " + ((pressAmt - 0.65) * 2.2) + ")"; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.ellipse(0, 62, 46 * pressAmt, 16 * pressAmt, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.fillStyle = "#d84315"; ctx.strokeStyle = "#5d1c09"; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(0, -34, 23, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "rgba(255, 255, 255, 0.35)"; ctx.beginPath(); ctx.arc(-7, -41, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ff7043"; ctx.beginPath(); ctx.moveTo(-12, -14); ctx.lineTo(12, -14); ctx.lineTo(18, 30); ctx.lineTo(-18, 30); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#8d5524"; drawRoundedRect(-30, 28, 60, 24, 8); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#d50000"; drawRoundedRect(-27, 48, 54, 11, 4); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+      /* === ここまで3/4（このすぐ下に4/4を貼り付けてください） === */
