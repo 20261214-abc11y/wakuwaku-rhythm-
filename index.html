@@ -480,4 +480,590 @@
         ctx.closePath();
       }
       /* === ここまで1/4（このすぐ下に2/4を貼り付けてください） === */
-      
+      /* === ここから2/4 === */
+      function ensureAudio() {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx) {
+          audioCtx = new AudioCtx();
+          masterComp = audioCtx.createDynamicsCompressor();
+          masterComp.threshold.value = -10; masterComp.ratio.value = 6;
+          masterComp.connect(audioCtx.destination);
+          sfxGain = audioCtx.createGain(); sfxGain.gain.value = 0.9; sfxGain.connect(masterComp);
+
+          const bufLen = Math.floor(audioCtx.sampleRate * 0.4);
+          noiseBuffer = audioCtx.createBuffer(1, bufLen, audioCtx.sampleRate);
+          const data = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < bufLen; i++) data[i] = Math.random() * 2 - 1;
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        try {
+          const silent = audioCtx.createBuffer(1, 1, 22050);
+          const src = audioCtx.createBufferSource();
+          src.buffer = silent; src.connect(audioCtx.destination); src.start(0);
+        } catch (e) {}
+      }
+
+      function createFreshSongGain() {
+        if (songGain && audioCtx) {
+          try {
+            songGain.gain.cancelScheduledValues(audioCtx.currentTime);
+            songGain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+            songGain.disconnect();
+          } catch (e) {}
+        }
+        songGain = audioCtx.createGain(); songGain.gain.value = 0.85; songGain.connect(masterComp);
+      }
+
+      function playUISound(type) {
+        if (!audioCtx || !sfxGain) return;
+        const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+        if (type === "lock") {
+          osc.type = "sawtooth"; osc.frequency.setValueAtTime(190, now); osc.frequency.setValueAtTime(140, now + 0.06);
+          g.gain.setValueAtTime(0.16, now); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+          osc.connect(g); g.connect(sfxGain); osc.start(now); osc.stop(now + 0.15);
+        } else {
+          osc.type = "triangle"; osc.frequency.setValueAtTime(660, now); osc.frequency.exponentialRampToValueAtTime(990, now + 0.08);
+          g.gain.setValueAtTime(0.22, now); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+          osc.connect(g); g.connect(sfxGain); osc.start(now); osc.stop(now + 0.13);
+        }
+      }
+
+      function playKick(time, vol = 0.30) {
+        if (!songGain) return;
+        const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+        osc.type = "sine"; osc.frequency.setValueAtTime(135, time); osc.frequency.exponentialRampToValueAtTime(42, time + 0.11);
+        g.gain.setValueAtTime(vol, time); g.gain.exponentialRampToValueAtTime(0.0001, time + 0.14);
+        osc.connect(g); g.connect(songGain); osc.start(time); osc.stop(time + 0.15);
+      }
+
+      function playBass(time, freq, vol = 0.21) {
+        if (!songGain) return;
+        const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+        osc.type = "triangle"; osc.frequency.setValueAtTime(freq, time);
+        g.gain.setValueAtTime(vol, time); g.gain.exponentialRampToValueAtTime(0.0001, time + 0.23);
+        osc.connect(g); g.connect(songGain); osc.start(time); osc.stop(time + 0.25);
+      }
+
+      function playChord(time, freqs, vol = 0.08, dur = 0.16, wave = "triangle") {
+        if (!songGain) return;
+        freqs.forEach((f) => {
+          const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+          osc.type = wave; osc.frequency.setValueAtTime(f, time);
+          g.gain.setValueAtTime(0.0001, time); g.gain.linearRampToValueAtTime(vol, time + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+          osc.connect(g); g.connect(songGain); osc.start(time); osc.stop(time + dur + 0.02);
+        });
+      }
+
+      function playShaker(time, vol = 0.06) {
+        if (!songGain || !noiseBuffer) return;
+        const src = audioCtx.createBufferSource(); src.buffer = noiseBuffer;
+        const filter = audioCtx.createBiquadFilter(); filter.type = "highpass"; filter.frequency.setValueAtTime(5800, time);
+        const g = audioCtx.createGain(); g.gain.setValueAtTime(vol, time); g.gain.exponentialRampToValueAtTime(0.0001, time + 0.045);
+        src.connect(filter); filter.connect(g); g.connect(songGain); src.start(time); src.stop(time + 0.05);
+      }
+
+      function playSnareClap(time, vol = 0.14) {
+        if (!songGain || !noiseBuffer) return;
+        const src = audioCtx.createBufferSource(); src.buffer = noiseBuffer;
+        const filter = audioCtx.createBiquadFilter(); filter.type = "bandpass"; filter.frequency.setValueAtTime(1800, time); filter.Q.value = 0.9;
+        const g = audioCtx.createGain(); g.gain.setValueAtTime(vol, time); g.gain.exponentialRampToValueAtTime(0.0001, time + 0.09);
+        src.connect(filter); filter.connect(g); g.connect(songGain); src.start(time); src.stop(time + 0.10);
+      }
+
+      function playRemixLead(time, freq, dur = 0.20, vol = 0.105) {
+        if (!songGain || !freq) return;
+        const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+        osc.type = "triangle"; osc.frequency.setValueAtTime(freq, time);
+        g.gain.setValueAtTime(0.0001, time); g.gain.linearRampToValueAtTime(vol, time + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+        osc.connect(g); g.connect(songGain); osc.start(time); osc.stop(time + dur + 0.02);
+      }
+
+      function playSceneSwitchWhoosh(time) {
+        if (!songGain || !noiseBuffer) return;
+        const src = audioCtx.createBufferSource(); src.buffer = noiseBuffer;
+        const filter = audioCtx.createBiquadFilter(); filter.type = "bandpass";
+        filter.frequency.setValueAtTime(700, time); filter.frequency.exponentialRampToValueAtTime(3400, time + 0.12);
+        const g = audioCtx.createGain(); g.gain.setValueAtTime(0.16, time); g.gain.exponentialRampToValueAtTime(0.0001, time + 0.13);
+        src.connect(filter); filter.connect(g); g.connect(songGain); src.start(time); src.stop(time + 0.14);
+      }
+
+      function playCountBeep(time, isHigh) {
+        if (!songGain) return;
+        const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+        osc.type = "sine"; osc.frequency.setValueAtTime(isHigh ? 1046.5 : 659.25, time);
+        g.gain.setValueAtTime(0.24, time); g.gain.exponentialRampToValueAtTime(0.0001, time + 0.12);
+        osc.connect(g); g.connect(songGain); osc.start(time); osc.stop(time + 0.14);
+      }
+
+      function playFinishFanfare(time, notes) {
+        if (!songGain) return;
+        notes.forEach((f, idx) => {
+          const t = time + idx * 0.035, osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+          osc.type = "triangle"; osc.frequency.setValueAtTime(f, t);
+          g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.18, t + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.95);
+          osc.connect(g); g.connect(songGain); osc.start(t); osc.stop(t + 1.0);
+        });
+      }
+
+      // STAGE 1 サウンド（キツツキ）
+      function playMasterPeckSound(time) {
+        if (!songGain) return;
+        const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+        osc.type = "sine"; osc.frequency.setValueAtTime(620, time); osc.frequency.exponentialRampToValueAtTime(410, time + 0.055);
+        g.gain.setValueAtTime(0.58, time); g.gain.exponentialRampToValueAtTime(0.0001, time + 0.08);
+        osc.connect(g); g.connect(songGain); osc.start(time); osc.stop(time + 0.09);
+
+        const cOsc = audioCtx.createOscillator(), cg = audioCtx.createGain();
+        cOsc.type = "triangle"; cOsc.frequency.setValueAtTime(1400, time); cOsc.frequency.exponentialRampToValueAtTime(500, time + 0.02);
+        cg.gain.setValueAtTime(0.26, time); cg.gain.exponentialRampToValueAtTime(0.0001, time + 0.025);
+        cOsc.connect(cg); cg.connect(songGain); cOsc.start(time); cOsc.stop(time + 0.03);
+      }
+
+      function playPlayerPeckSound(quality) {
+        if (!audioCtx || !sfxGain) return;
+        const now = audioCtx.currentTime;
+        if (quality === "miss" || quality === "soft") {
+          const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+          osc.type = quality === "miss" ? "sawtooth" : "sine";
+          osc.frequency.setValueAtTime(quality === "miss" ? 220 : 520, now);
+          osc.frequency.exponentialRampToValueAtTime(quality === "miss" ? 110 : 340, now + (quality === "miss" ? 0.11 : 0.04));
+          g.gain.setValueAtTime(quality === "miss" ? 0.18 : 0.14, now);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + (quality === "miss" ? 0.13 : 0.05));
+          osc.connect(g); g.connect(sfxGain); osc.start(now); osc.stop(now + 0.14);
+          return;
+        }
+        const baseFreq = quality === "perfect" ? 880 : 760;
+        const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+        osc.type = "sine"; osc.frequency.setValueAtTime(baseFreq, now); osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.68, now + 0.055);
+        g.gain.setValueAtTime(0.55, now); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
+        osc.connect(g); g.connect(sfxGain); osc.start(now); osc.stop(now + 0.095);
+        if (quality === "perfect") {
+          const ch = audioCtx.createOscillator(), cg = audioCtx.createGain();
+          ch.type = "triangle"; ch.frequency.setValueAtTime(1567.98, now);
+          cg.gain.setValueAtTime(0.16, now); cg.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+          ch.connect(cg); cg.connect(sfxGain); ch.start(now); ch.stop(now + 0.15);
+        }
+      }
+
+      // STAGE 2 サウンド（ハンコおし）
+      function playPaperSlideSound(time) {
+        if (!songGain || !noiseBuffer) return;
+        const src = audioCtx.createBufferSource(); src.buffer = noiseBuffer;
+        const filter = audioCtx.createBiquadFilter(); filter.type = "bandpass";
+        filter.frequency.setValueAtTime(1400, time); filter.frequency.exponentialRampToValueAtTime(3600, time + 0.10); filter.Q.value = 1.6;
+        const g = audioCtx.createGain(); g.gain.setValueAtTime(0.0001, time);
+        g.gain.linearRampToValueAtTime(0.35, time + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, time + 0.12);
+        src.connect(filter); filter.connect(g); g.connect(songGain); src.start(time); src.stop(time + 0.13);
+      }
+
+      function playTripleCueSound(time, cueIndex) {
+        if (!songGain) return;
+        const freq = cueIndex === 1 ? 880 : 1174.66;
+        const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+        osc.type = "triangle"; osc.frequency.setValueAtTime(freq, time); osc.frequency.exponentialRampToValueAtTime(freq * 1.03, time + 0.04);
+        g.gain.setValueAtTime(0.0001, time); g.gain.linearRampToValueAtTime(0.46, time + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, time + 0.14);
+        osc.connect(g); g.connect(songGain); osc.start(time); osc.stop(time + 0.15);
+
+        const osc2 = audioCtx.createOscillator(), g2 = audioCtx.createGain();
+        osc2.type = "sine"; osc2.frequency.setValueAtTime(freq * 2, time);
+        g2.gain.setValueAtTime(0.18, time); g2.gain.exponentialRampToValueAtTime(0.0001, time + 0.10);
+        osc2.connect(g2); g2.connect(songGain); osc2.start(time); osc2.stop(time + 0.11);
+      }
+
+      function playStampSound(quality, isTripleLast = false) {
+        if (!audioCtx || !sfxGain) return;
+        const now = audioCtx.currentTime;
+        if (quality === "miss" || quality === "soft") {
+          const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+          osc.type = quality === "miss" ? "sawtooth" : "sine";
+          osc.frequency.setValueAtTime(quality === "miss" ? 190 : 240, now);
+          osc.frequency.exponentialRampToValueAtTime(quality === "miss" ? 95 : 120, now + (quality === "miss" ? 0.12 : 0.05));
+          g.gain.setValueAtTime(quality === "miss" ? 0.18 : 0.14, now);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + (quality === "miss" ? 0.13 : 0.06));
+          osc.connect(g); g.connect(sfxGain); osc.start(now); osc.stop(now + 0.14);
+          return;
+        }
+        const thud = audioCtx.createOscillator(), tg = audioCtx.createGain();
+        thud.type = "sine"; thud.frequency.setValueAtTime(210, now); thud.frequency.exponentialRampToValueAtTime(62, now + 0.08);
+        tg.gain.setValueAtTime(0.58, now); tg.gain.exponentialRampToValueAtTime(0.0001, now + 0.10);
+        thud.connect(tg); tg.connect(sfxGain); thud.start(now); thud.stop(now + 0.11);
+
+        const pop = audioCtx.createOscillator(), pg = audioCtx.createGain();
+        pop.type = "triangle"; const topFreq = isTripleLast ? 1046.5 : (quality === "perfect" ? 784 : 660);
+        pop.frequency.setValueAtTime(topFreq, now); pop.frequency.exponentialRampToValueAtTime(topFreq * 0.55, now + 0.06);
+        pg.gain.setValueAtTime(0.32, now); pg.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
+        pop.connect(pg); pg.connect(sfxGain); pop.start(now); pop.stop(now + 0.095);
+
+        if (isTripleLast) {
+          [1046.5, 1318.5, 1567.98].forEach((f, idx) => {
+            const c = audioCtx.createOscillator(), cg = audioCtx.createGain();
+            c.type = "triangle"; c.frequency.setValueAtTime(f, now + idx * 0.02);
+            cg.gain.setValueAtTime(0.14, now + idx * 0.02); cg.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+            c.connect(cg); cg.connect(sfxGain); c.start(now + idx * 0.02); c.stop(now + 0.24);
+          });
+        } else if (quality === "perfect") {
+          const ch = audioCtx.createOscillator(), cg = audioCtx.createGain();
+          ch.type = "sine"; ch.frequency.setValueAtTime(1396.91, now);
+          cg.gain.setValueAtTime(0.13, now); cg.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+          ch.connect(cg); cg.connect(sfxGain); ch.start(now); ch.stop(now + 0.14);
+        }
+      }
+
+      // STAGE 3 サウンド（和風・くノ一ジャンプ）
+      function playTaiko(time, isRim) {
+        if (!songGain) return;
+        const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+        if (isRim) {
+          osc.type = "triangle"; osc.frequency.setValueAtTime(920, time); osc.frequency.exponentialRampToValueAtTime(420, time + 0.045);
+          g.gain.setValueAtTime(0.16, time); g.gain.exponentialRampToValueAtTime(0.0001, time + 0.06);
+          osc.connect(g); g.connect(songGain); osc.start(time); osc.stop(time + 0.07);
+        } else {
+          osc.type = "sine"; osc.frequency.setValueAtTime(150, time); osc.frequency.exponentialRampToValueAtTime(52, time + 0.14);
+          g.gain.setValueAtTime(0.36, time); g.gain.exponentialRampToValueAtTime(0.0001, time + 0.18);
+          osc.connect(g); g.connect(songGain); osc.start(time); osc.stop(time + 0.20);
+        }
+      }
+
+      function playShamisen(time, freq, vol = 0.14) {
+        if (!songGain) return;
+        const osc = audioCtx.createOscillator(), filter = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+        osc.type = "sawtooth"; osc.frequency.setValueAtTime(freq, time);
+        filter.type = "lowpass"; filter.frequency.setValueAtTime(2200, time); filter.frequency.exponentialRampToValueAtTime(420, time + 0.14);
+        g.gain.setValueAtTime(0.0001, time); g.gain.linearRampToValueAtTime(vol, time + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, time + 0.18);
+        osc.connect(filter); filter.connect(g); g.connect(songGain); osc.start(time); osc.stop(time + 0.20);
+      }
+
+      function playHyoshigi(time) {
+        if (!songGain) return;
+        [1850, 2320].forEach((f, idx) => {
+          const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+          osc.type = "sine"; osc.frequency.setValueAtTime(f, time); osc.frequency.exponentialRampToValueAtTime(f * 0.94, time + 0.06);
+          g.gain.setValueAtTime(idx === 0 ? 0.38 : 0.24, time); g.gain.exponentialRampToValueAtTime(0.0001, time + 0.075);
+          osc.connect(g); g.connect(songGain); osc.start(time); osc.stop(time + 0.085);
+        });
+      }
+
+      function playNinjaFluteCue(time, cueIndex) {
+        if (!songGain) return;
+        const freq = cueIndex === 1 ? 1174.66 : 1567.98;
+        const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+        osc.type = "sine"; osc.frequency.setValueAtTime(freq * 0.96, time); osc.frequency.linearRampToValueAtTime(freq, time + 0.025);
+        g.gain.setValueAtTime(0.0001, time); g.gain.linearRampToValueAtTime(0.44, time + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, time + 0.18);
+        osc.connect(g); g.connect(songGain); osc.start(time); osc.stop(time + 0.20);
+
+        const h = audioCtx.createOscillator(), hg = audioCtx.createGain();
+        h.type = "triangle"; h.frequency.setValueAtTime(freq * 2, time);
+        hg.gain.setValueAtTime(0.13, time); hg.gain.exponentialRampToValueAtTime(0.0001, time + 0.12);
+        h.connect(hg); hg.connect(songGain); h.start(time); h.stop(time + 0.14);
+      }
+
+      function playNinjaJumpSound(quality, isBig) {
+        if (!audioCtx || !sfxGain) return;
+        const now = audioCtx.currentTime;
+        if (quality === "miss" || quality === "soft") {
+          const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+          osc.type = quality === "miss" ? "sawtooth" : "sine";
+          osc.frequency.setValueAtTime(quality === "miss" ? 185 : 360, now);
+          osc.frequency.exponentialRampToValueAtTime(quality === "miss" ? 80 : 210, now + 0.11);
+          g.gain.setValueAtTime(quality === "miss" ? 0.18 : 0.13, now);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+          osc.connect(g); g.connect(sfxGain); osc.start(now); osc.stop(now + 0.14);
+          return;
+        }
+        if (noiseBuffer) {
+          const src = audioCtx.createBufferSource(); src.buffer = noiseBuffer;
+          const filter = audioCtx.createBiquadFilter(); filter.type = "bandpass";
+          filter.frequency.setValueAtTime(isBig ? 900 : 1200, now);
+          filter.frequency.exponentialRampToValueAtTime(isBig ? 4200 : 3200, now + (isBig ? 0.22 : 0.12));
+          filter.Q.value = 1.8;
+          const ng = audioCtx.createGain(); ng.gain.setValueAtTime(isBig ? 0.34 : 0.24, now);
+          ng.gain.exponentialRampToValueAtTime(0.0001, now + (isBig ? 0.26 : 0.14));
+          src.connect(filter); filter.connect(ng); ng.connect(sfxGain);
+          src.start(now); src.stop(now + (isBig ? 0.28 : 0.15));
+        }
+        const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(isBig ? 440 : 520, now);
+        osc.frequency.exponentialRampToValueAtTime(isBig ? 1318.5 : 987.7, now + (isBig ? 0.18 : 0.10));
+        g.gain.setValueAtTime(0.32, now); g.gain.exponentialRampToValueAtTime(0.0001, now + (isBig ? 0.24 : 0.13));
+        osc.connect(g); g.connect(sfxGain); osc.start(now); osc.stop(now + 0.26);
+
+        if (isBig) {
+          [1174.66, 1396.91, 1760.0, 2349.32].forEach((f, idx) => {
+            const c = audioCtx.createOscillator(), cg = audioCtx.createGain();
+            c.type = "sine"; c.frequency.setValueAtTime(f, now + idx * 0.03);
+            cg.gain.setValueAtTime(0.13, now + idx * 0.03); cg.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+            c.connect(cg); cg.connect(sfxGain); c.start(now + idx * 0.03); c.stop(now + 0.38);
+          });
+        } else if (quality === "perfect") {
+          const ch = audioCtx.createOscillator(), cg = audioCtx.createGain();
+          ch.type = "sine"; ch.frequency.setValueAtTime(1760, now);
+          cg.gain.setValueAtTime(0.12, now); cg.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+          ch.connect(cg); cg.connect(sfxGain); ch.start(now); ch.stop(now + 0.14);
+        }
+      }
+
+      // ==========================================
+      // 譜面構築ヘルパー（単体・リミックス完全統一）
+      // ==========================================
+      let remixSwitchSteps = new Set();
+
+      function stepToTime(step) { return songStartTime + step * secPerStep; }
+
+      function getEffectiveGame(bar) {
+        if (activeStage !== 4) return activeStage;
+        const meta = barMetaMap.get(bar);
+        if (meta) return meta.game;
+        return bar < 2 ? 1 : 3;
+      }
+
+      function clearAllChartData() {
+        barMetaMap.clear(); remixSwitchSteps.clear();
+        masterHits = []; masterStepMap.clear();
+        stampDocs = []; stampCues = []; stampCueStepMap.clear();
+        ninjaCues = []; ninjaCueStepMap.clear(); ninjaGaps = []; ninjaRoofs = [];
+        playerNotes = [];
+      }
+
+      function addWoodpeckerPhrase(masterBar, beats, phraseId) {
+        barMetaMap.set(masterBar, { game: 1, role: "master", phraseId, beats });
+        barMetaMap.set(masterBar + 1, { game: 1, role: "player", phraseId, beats });
+        beats.forEach((beat, nIdx) => {
+          const subStep = Math.round(beat * 2);
+          const mStep = masterBar * 8 + subStep, pStep = (masterBar + 1) * 8 + subStep;
+          const mHit = { step: mStep, time: stepToTime(mStep), phraseIdx: phraseId, noteIdx: nIdx, triggered: false };
+          masterHits.push(mHit); masterStepMap.set(mStep, mHit);
+          playerNotes.push({ game: 1, step: pStep, time: stepToTime(pStep), phraseIdx: phraseId, noteIdx: nIdx, state: "pending" });
+        });
+      }
+
+      function addStampBar(bar, barType, prevWasTriple, docRef) {
+        barMetaMap.set(bar, { game: 2, barType });
+        if (barType === "double" || barType === "single") {
+          (barType === "double" ? [0, 4] : [0]).forEach((offset) => {
+            const docId = docRef.id++, cueStep = bar * 8 + offset, hitStep = bar * 8 + offset + 2;
+            const cueTime = stepToTime(cueStep), hitTime = stepToTime(hitStep);
+            stampDocs.push({ id: docId, type: "single", enterTime: cueTime, lastHitTime: hitTime, exitStartTime: hitTime + 0.22, stamps: [null] });
+            const cue = { step: cueStep, time: cueTime, kind: "paper", docId, triggered: false };
+            stampCues.push(cue); stampCueStepMap.set(cueStep, cue);
+            playerNotes.push({ game: 2, step: hitStep, time: hitTime, docId, slotIdx: 0, isTriple: false, isTripleLast: false, state: "pending" });
+          });
+        } else if (barType === "triple") {
+          const docId = docRef.id++, cueStep1 = bar * 8 + 0, cueStep2 = bar * 8 + 2;
+          const hitSteps = [bar * 8 + 4, bar * 8 + 5, bar * 8 + 6];
+          const cueTime1 = stepToTime(cueStep1), cueTime2 = stepToTime(cueStep2), lastHitTime = stepToTime(hitSteps[2]);
+          stampDocs.push({ id: docId, type: "triple", enterTime: cueTime1, cueTime2, lastHitTime, exitStartTime: lastHitTime + 0.26, stamps: [null, null, null] });
+          const c1 = { step: cueStep1, time: cueTime1, kind: "triple1", consecutive: prevWasTriple, docId, triggered: false };
+          const c2 = { step: cueStep2, time: cueTime2, kind: "triple2", consecutive: prevWasTriple, docId, triggered: false };
+          stampCues.push(c1, c2); stampCueStepMap.set(cueStep1, c1); stampCueStepMap.set(cueStep2, c2);
+          hitSteps.forEach((hStep, sIdx) => {
+            playerNotes.push({ game: 2, step: hStep, time: stepToTime(hStep), docId, slotIdx: sIdx, isTriple: true, isTripleLast: sIdx === 2, state: "pending" });
+          });
+        }
+      }
+
+      function addNinjaBar(bar, barType, prevWasBig) {
+        barMetaMap.set(bar, { game: 3, barType });
+        if (barType === "single" || barType === "late" || barType === "double") {
+          const offsets = barType === "double" ? [0, 4] : (barType === "late" ? [4] : [0]);
+          offsets.forEach((off) => {
+            const cueStep = bar * 8 + off, hitStep = bar * 8 + off + 2, hitBeat = hitStep / 2;
+            const cue = { step: cueStep, time: stepToTime(cueStep), kind: "small", triggered: false };
+            ninjaCues.push(cue); ninjaCueStepMap.set(cueStep, cue);
+            ninjaGaps.push({ startBeat: hitBeat + 0.12, endBeat: hitBeat + 0.88, isBig: false });
+            playerNotes.push({ game: 3, step: hitStep, time: stepToTime(hitStep), beat: hitBeat, isBig: false, state: "pending" });
+          });
+        } else if (barType === "big") {
+          const cueStep1 = bar * 8 + 0, cueStep2 = bar * 8 + 2, hitStep = bar * 8 + 4, hitBeat = hitStep / 2;
+          const c1 = { step: cueStep1, time: stepToTime(cueStep1), kind: "big1", consecutive: prevWasBig, triggered: false };
+          const c2 = { step: cueStep2, time: stepToTime(cueStep2), kind: "big2", consecutive: prevWasBig, triggered: false };
+          ninjaCues.push(c1, c2); ninjaCueStepMap.set(cueStep1, c1); ninjaCueStepMap.set(cueStep2, c2);
+          ninjaGaps.push({ startBeat: hitBeat + 0.12, endBeat: hitBeat + 1.85, isBig: true });
+          playerNotes.push({ game: 3, step: hitStep, time: stepToTime(hitStep), beat: hitBeat, isBig: true, state: "pending" });
+        }
+      }
+
+      function finalizeNinjaRoofs() {
+        ninjaGaps.sort((a, b) => a.startBeat - b.startBeat);
+        let cursor = -20;
+        ninjaGaps.forEach((g) => {
+          ninjaRoofs.push({ startBeat: cursor, endBeat: g.startBeat, nextGapIsBig: g.isBig });
+          cursor = g.endBeat;
+        });
+        ninjaRoofs.push({ startBeat: cursor, endBeat: totalBars * 4 + 30, nextGapIsBig: false });
+      }
+
+      function buildStage1Chart() {
+        currentBpm = S1_BPM; secPerBeat = 60 / currentBpm; secPerStep = secPerBeat / 2;
+        totalBars = 2 + S1_PHRASES.length * 2 + 1; totalSteps = totalBars * 8;
+        clearAllChartData();
+        S1_PHRASES.forEach((p, idx) => addWoodpeckerPhrase(2 + idx * 2, p.beats, idx));
+      }
+
+      function buildStage2Chart() {
+        currentBpm = S2_BPM; secPerBeat = 60 / currentBpm; secPerStep = secPerBeat / 2;
+        totalBars = 2 + S2_BARS.length + 1; totalSteps = totalBars * 8;
+        clearAllChartData();
+        const docRef = { id: 0 };
+        S2_BARS.forEach((bt, idx) => addStampBar(2 + idx, bt, idx > 0 && S2_BARS[idx - 1] === "triple", docRef));
+      }
+
+      function buildStage3Chart() {
+        currentBpm = S3_BPM; secPerBeat = 60 / currentBpm; secPerStep = secPerBeat / 2;
+        totalBars = 2 + S3_BARS.length + 1; totalSteps = totalBars * 8;
+        clearAllChartData();
+        S3_BARS.forEach((bt, idx) => addNinjaBar(2 + idx, bt, idx > 0 && S3_BARS[idx - 1] === "big"));
+        finalizeNinjaRoofs();
+      }
+
+      function buildStage4RemixChart() {
+        currentBpm = S4_BPM; secPerBeat = 60 / currentBpm; secPerStep = secPerBeat / 2;
+        totalBars = 45; totalSteps = totalBars * 8; // 45小節(約93秒)
+        clearAllChartData();
+        barMetaMap.set(0, { game: 1, role: "intro" });
+        barMetaMap.set(1, { game: 1, role: "count" });
+
+        let phraseId = 0;
+        const docRef = { id: 0 };
+        S4_SECTIONS.forEach((sec, sIdx) => {
+          if (sIdx > 0) remixSwitchSteps.add(sec.startBar * 8);
+          if (sec.game === 1) {
+            sec.phrases.forEach((beats, i) => addWoodpeckerPhrase(sec.startBar + i * 2, beats, phraseId++));
+          } else if (sec.game === 2) {
+            sec.bars.forEach((bt, i) => addStampBar(sec.startBar + i, bt, i > 0 && sec.bars[i - 1] === "triple", docRef));
+          } else if (sec.game === 3) {
+            sec.bars.forEach((bt, i) => addNinjaBar(sec.startBar + i, bt, i > 0 && sec.bars[i - 1] === "big"));
+          }
+        });
+        barMetaMap.set(44, { game: 3, role: "outro" });
+        finalizeNinjaRoofs();
+      }
+
+      // 各ステージのBGMコード＆リミックス専用メロディ
+      const S1_CHORDS = [
+        { bass1: 130.81, bass2: 98.00, chord: [329.63, 392.00, 523.25] },
+        { bass1: 87.31,  bass2: 130.81, chord: [349.23, 440.00, 523.25] },
+        { bass1: 98.00,  bass2: 146.83, chord: [349.23, 392.00, 493.88] },
+        { bass1: 130.81, bass2: 98.00, chord: [329.63, 392.00, 523.25] }
+      ];
+      const S2_CHORDS = [
+        { bass1: 87.31,  bass2: 130.81, chord: [349.23, 440.00, 523.25] },
+        { bass1: 146.83, bass2: 110.00, chord: [349.23, 440.00, 587.33] },
+        { bass1: 98.00,  bass2: 146.83, chord: [392.00, 466.16, 587.33] },
+        { bass1: 130.81, bass2: 98.00,  chord: [392.00, 466.16, 523.25] }
+      ];
+      const S3_WA_PROG = [
+        { b1: 146.83, b2: 220.00, s: [293.66, 349.23, 440.00] },
+        { b1: 116.54, b2: 174.61, s: [293.66, 349.23, 466.16] },
+        { b1: 130.81, b2: 196.00, s: [261.63, 329.63, 392.00] },
+        { b1: 146.83, b2: 220.00, s: [293.66, 349.23, 440.00] }
+      ];
+      // STAGE 4 リミックス専用曲（Gメジャー・王道8小節サイクル）
+      const S4_CHORDS = [
+        { b1: 98.00,  b2: 146.83, c: [392.00, 493.88, 587.33], m: [587.33, 0, 659.25, 0, 783.99, 0, 659.25, 587.33] }, // G
+        { b1: 146.83, b2: 110.00, c: [369.99, 440.00, 587.33], m: [587.33, 0, 659.25, 0, 739.99, 0, 587.33, 0] },      // D
+        { b1: 82.41,  b2: 123.47, c: [329.63, 392.00, 493.88], m: [493.88, 0, 587.33, 0, 659.25, 0, 587.33, 493.88] }, // Em
+        { b1: 130.81, b2: 98.00,  c: [329.63, 392.00, 523.25], m: [523.25, 0, 587.33, 0, 659.25, 0, 0, 0] },           // C
+        { b1: 130.81, b2: 98.00,  c: [329.63, 392.00, 523.25], m: [659.25, 0, 783.99, 0, 659.25, 587.33, 523.25, 0] }, // C
+        { b1: 98.00,  b2: 123.47, c: [293.66, 392.00, 493.88], m: [587.33, 0, 493.88, 0, 587.33, 0, 783.99, 0] },      // G
+        { b1: 110.00, b2: 164.81, c: [329.63, 440.00, 523.25], m: [659.25, 0, 587.33, 523.25, 440.00, 0, 523.25, 0] }, // Am
+        { b1: 146.83, b2: 110.00, c: [369.99, 440.00, 523.25], m: [587.33, 0, 659.25, 0, 739.99, 0, 783.99, 0] }       // D7
+      ];
+
+      function scheduleStep(step, time) {
+        const bar = Math.floor(step / 8), sub = step % 8;
+
+        if (activeStage === 1) {
+          if (bar < totalBars - 1) {
+            const p = S1_CHORDS[bar % 4];
+            if (sub === 0) { playKick(time, 0.30); playBass(time, p.bass1, 0.21); }
+            else if (sub === 4) { playKick(time, 0.28); playBass(time, p.bass2, 0.21); }
+            else if (sub === 2 || sub === 6) { playShaker(time, 0.065); playChord(time, p.chord, bar >= 16 ? 0.095 : 0.075, 0.16, "triangle"); }
+            else if (bar >= 16) playShaker(time, 0.032);
+            if (bar === 1 && sub % 2 === 0) playCountBeep(time, sub === 6);
+            if (masterStepMap.has(step)) playMasterPeckSound(time);
+          } else if (bar === totalBars - 1 && sub === 0) playFinishFanfare(time, [523.25, 659.25, 783.99, 1046.5]);
+        } else if (activeStage === 2) {
+          if (bar < totalBars - 1) {
+            const p = S2_CHORDS[bar % 4];
+            if (sub === 0) { playKick(time, 0.28); playBass(time, p.bass1, 0.22); }
+            else if (sub === 4) { playKick(time, 0.26); playBass(time, p.bass2, 0.22); }
+            else if (sub === 2 || sub === 6) { playShaker(time, 0.075); playChord(time, p.chord, bar >= 16 ? 0.088 : 0.072, 0.14, "sine"); }
+            else if (bar >= 16) playShaker(time, 0.038);
+            if (bar === 1 && sub % 2 === 0) playCountBeep(time, sub === 6);
+            const cue = stampCueStepMap.get(step);
+            if (cue) {
+              if (cue.kind === "paper") playPaperSlideSound(time);
+              else if (cue.kind === "triple1") { playPaperSlideSound(time); playTripleCueSound(time, 1); }
+              else if (cue.kind === "triple2") playTripleCueSound(time, 2);
+            }
+          } else if (bar === totalBars - 1 && sub === 0) playFinishFanfare(time, [349.23, 440.0, 523.25, 698.46]);
+        } else if (activeStage === 3) {
+          if (bar < totalBars - 1) {
+            const wp = S3_WA_PROG[bar % 4];
+            if (sub === 0) { playTaiko(time, false); playShamisen(time, wp.b1, 0.16); }
+            else if (sub === 3) playShamisen(time, wp.s[0], 0.10);
+            else if (sub === 4) { playTaiko(time, false); playShamisen(time, wp.b2, 0.15); }
+            else if (sub === 2 || sub === 6) { playTaiko(time, true); playShamisen(time, wp.s[bar >= 16 ? 2 : 1], 0.11); }
+            else if (bar >= 16 && (sub === 5 || sub === 7)) playTaiko(time, true);
+            if (bar === 1 && sub % 2 === 0) playCountBeep(time, sub === 6);
+            const cue = ninjaCueStepMap.get(step);
+            if (cue) {
+              if (cue.kind === "small") playHyoshigi(time);
+              else if (cue.kind === "big1") playNinjaFluteCue(time, 1);
+              else if (cue.kind === "big2") playNinjaFluteCue(time, 2);
+            }
+          } else if (bar === totalBars - 1 && sub === 0) playFinishFanfare(time, [587.33, 698.46, 880.0, 1174.66]);
+        } else {
+          // STAGE 4: ごちゃまぜ1（オリジナル・ポップダンスBGM + 全ミニゲーム合図！）
+          if (bar < totalBars - 1) {
+            const isChorus = (bar >= 18 && bar <= 25) || (bar >= 34 && bar <= 43);
+            const rp = S4_CHORDS[(Math.max(0, bar - 2)) % 8];
+            if (sub === 0) { playKick(time, 0.30); playBass(time, rp.b1, 0.21); }
+            else if (sub === 4) { playKick(time, 0.29); playBass(time, rp.b2, 0.21); }
+            else if (sub === 2 || sub === 6) {
+              playSnareClap(time, isChorus ? 0.14 : 0.09);
+              playChord(time, rp.c, isChorus ? 0.075 : 0.058, 0.15, "triangle");
+            }
+            if (isChorus || sub % 2 === 0) playShaker(time, isChorus ? 0.045 : 0.032);
+            if (bar >= 2 && rp.m[sub]) {
+              const freq = isChorus ? rp.m[sub] * 1.0 : rp.m[sub];
+              playRemixLead(time, freq, 0.19, isChorus ? 0.105 : 0.075);
+            }
+            if (bar === 1 && sub % 2 === 0) playCountBeep(time, sub === 6);
+            if (remixSwitchSteps.has(step)) playSceneSwitchWhoosh(time);
+
+            // 各ミニゲームの主役合図音を正確に再生
+            if (masterStepMap.has(step)) playMasterPeckSound(time);
+            const sCue = stampCueStepMap.get(step);
+            if (sCue) {
+              if (sCue.kind === "paper") playPaperSlideSound(time);
+              else if (sCue.kind === "triple1") { playPaperSlideSound(time); playTripleCueSound(time, 1); }
+              else if (sCue.kind === "triple2") playTripleCueSound(time, 2);
+            }
+            const nCue = ninjaCueStepMap.get(step);
+            if (nCue) {
+              if (nCue.kind === "small") playHyoshigi(time);
+              else if (nCue.kind === "big1") playNinjaFluteCue(time, 1);
+              else if (nCue.kind === "big2") playNinjaFluteCue(time, 2);
+            }
+          } else if (bar === totalBars - 1 && sub === 0) {
+            playFinishFanfare(time, [392.00, 493.88, 587.33, 783.99, 987.77]);
+          }
+        }
+      }
+
+      function runScheduler() {
+        if (screenMode !== "playing" || !audioCtx) return;
+        const ahead = 0.16;
+        while (nextScheduleStep < totalSteps && stepToTime(nextScheduleStep) < audioCtx.currentTime + ahead) {
+          scheduleStep(nextScheduleStep, stepToTime(nextScheduleStep));
+          nextScheduleStep++;
+        }
+      }
+      /* === ここまで2/4（このすぐ下に3/4を貼り付けてください） === */
