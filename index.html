@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>コンコン！キツツキ・リズム</title>
+  <title>わくわくリズム</title>
   <style>
     * {
       box-sizing: border-box;
@@ -12,7 +12,6 @@
       -webkit-user-select: none;
       user-select: none;
     }
-
     html, body {
       margin: 0;
       padding: 0;
@@ -20,26 +19,22 @@
       height: 100vh;
       height: 100dvh;
       overflow: hidden;
-      background-color: #87d6ff;
+      background-color: #7cd4ff;
       font-family: "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", "Yu Gothic", "Meiryo", sans-serif;
       touch-action: none;
     }
-
     #game-container {
       position: relative;
       width: 100%;
       height: 100%;
       overflow: hidden;
     }
-
     canvas {
       display: block;
       width: 100%;
       height: 100%;
       touch-action: none;
     }
-
-    /* プレイ中の戻るボタン */
     #back-btn {
       position: absolute;
       top: max(12px, env(safe-area-inset-top));
@@ -47,73 +42,66 @@
       z-index: 20;
       display: none;
       padding: 8px 14px;
-      border: 3px solid #6b3e1e;
+      border: 3px solid #5d3a1a;
       border-radius: 20px;
-      background: #fff6d6;
-      color: #6b3e1e;
+      background: #fff7dc;
+      color: #5d3a1a;
       font-size: 14px;
       font-weight: bold;
-      box-shadow: 0 3px 0 #6b3e1e;
+      box-shadow: 0 3px 0 #5d3a1a;
       cursor: pointer;
     }
-    #back-btn:active {
-      transform: translateY(2px);
-      box-shadow: 0 1px 0 #6b3e1e;
-    }
+    #back-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #5d3a1a; }
 
-    /* オーバーレイ共通（タイトル・リザルト） */
     .overlay {
       position: absolute;
       inset: 0;
       z-index: 30;
-      display: flex;
+      display: none;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 20px;
-      background: rgba(25, 55, 35, 0.45);
+      padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+      background: rgba(20, 40, 60, 0.36);
       backdrop-filter: blur(3px);
       -webkit-backdrop-filter: blur(3px);
+      overflow-y: auto;
+      touch-action: pan-y;
     }
+    .overlay.active { display: flex; }
 
     .card {
       width: 100%;
-      max-width: 360px;
-      background: #fffdf5;
-      border: 5px solid #6b3e1e;
+      max-width: 380px;
+      margin: auto;
+      background: #fffdf6;
+      border: 5px solid #5d3a1a;
       border-radius: 26px;
-      padding: 24px 20px;
+      padding: 22px 18px;
       text-align: center;
-      box-shadow: 0 10px 0 rgba(70, 35, 10, 0.35);
+      box-shadow: 0 10px 0 rgba(55, 30, 10, 0.32);
       color: #4a2a12;
     }
-
-    .title-badge {
+    .badge {
       display: inline-block;
       background: #ff6b4a;
       color: #fff;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: bold;
       padding: 4px 12px;
       border-radius: 999px;
       margin-bottom: 8px;
     }
-
-    h1 {
-      margin: 0 0 10px;
-      font-size: 26px;
-      line-height: 1.25;
-      color: #d94626;
-      text-shadow: 0 2px 0 #ffe082;
+    .logo-title {
+      margin: 0 0 8px;
+      font-size: 32px;
+      font-weight: 900;
+      line-height: 1.2;
+      color: #ff5722;
+      text-shadow: 0 3px 0 #ffe082, 0 5px 0 rgba(120, 45, 10, 0.2);
+      letter-spacing: 1px;
     }
-
-    .desc {
-      font-size: 14px;
-      line-height: 1.6;
-      margin: 0 0 14px;
-      color: #5c3a21;
-    }
-
+    .subtitle { margin: 0 0 14px; font-size: 14px; color: #6b4528; font-weight: bold; }
     .sound-note {
       font-size: 12px;
       background: #fff3cd;
@@ -124,10 +112,9 @@
       color: #7a5200;
       font-weight: bold;
     }
-
     .main-btn {
       width: 100%;
-      padding: 15px 20px;
+      padding: 15px 18px;
       font-size: 20px;
       font-weight: bold;
       color: #fff;
@@ -136,76 +123,23 @@
       border-radius: 18px;
       box-shadow: 0 5px 0 #7d240b;
       cursor: pointer;
-      transition: transform 0.05s;
     }
-    .main-btn:active {
-      transform: translateY(4px);
-      box-shadow: 0 1px 0 #7d240b;
-    }
+    .main-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #7d240b; }
 
-    .offset-box {
-      margin-top: 16px;
-      padding-top: 12px;
-      border-top: 2px dotted #dfc8a7;
-      font-size: 12px;
-      color: #705035;
-    }
-    .offset-row {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      margin-top: 6px;
-    }
-    .offset-row input[type="range"] {
-      width: 150px;
-      accent-color: #e84e24;
-      touch-action: pan-x;
-    }
-    .offset-val {
-      min-width: 56px;
+    .green-btn {
+      width: 100%;
+      padding: 13px 18px;
+      font-size: 18px;
       font-weight: bold;
-      color: #4a2a12;
+      color: #fff;
+      background: linear-gradient(180deg, #4caf50 0%, #2e7d32 100%);
+      border: 4px solid #1b5e20;
+      border-radius: 16px;
+      box-shadow: 0 4px 0 #1b5e20;
+      cursor: pointer;
+      margin-bottom: 10px;
     }
-
-    /* リザルト画面 */
-    #result-overlay {
-      display: none;
-    }
-    .rank-title {
-      font-size: 32px;
-      font-weight: 900;
-      margin: 4px 0 6px;
-    }
-    .rank-perfect { color: #ff9800; text-shadow: 0 2px 0 #fff176; }
-    .rank-high { color: #e53935; }
-    .rank-ok { color: #2e7d32; }
-    .rank-try { color: #546e7a; }
-
-    .rank-comment {
-      font-size: 14px;
-      font-weight: bold;
-      margin: 0 0 14px;
-      color: #6b3e1e;
-    }
-
-    .stats-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-bottom: 18px;
-      background: #f8efdc;
-      padding: 12px;
-      border-radius: 14px;
-      font-size: 13px;
-    }
-    .stat-item {
-      display: flex;
-      justify-content: space-between;
-      padding: 2px 6px;
-    }
-    .stat-label { color: #7c593c; }
-    .stat-num { font-weight: bold; color: #3d210d; }
+    .green-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #1b5e20; }
 
     .sub-btn {
       margin-top: 10px;
@@ -213,17 +147,105 @@
       padding: 11px;
       font-size: 15px;
       font-weight: bold;
-      color: #6b3e1e;
+      color: #5d3a1a;
       background: #f5e6c8;
-      border: 3px solid #6b3e1e;
+      border: 3px solid #5d3a1a;
       border-radius: 14px;
-      box-shadow: 0 3px 0 #6b3e1e;
+      box-shadow: 0 3px 0 #5d3a1a;
       cursor: pointer;
     }
-    .sub-btn:active {
-      transform: translateY(2px);
-      box-shadow: 0 1px 0 #6b3e1e;
+    .sub-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #5d3a1a; }
+
+    .menu-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .menu-header h2 { margin: 0; font-size: 20px; color: #4a2a12; }
+    .mini-back-btn {
+      padding: 6px 12px; font-size: 12px; font-weight: bold;
+      background: #f5e6c8; color: #5d3a1a; border: 2px solid #5d3a1a;
+      border-radius: 12px; cursor: pointer;
     }
+    .stage-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; }
+    .stage-card {
+      position: relative; display: flex; align-items: center; gap: 12px;
+      width: 100%; padding: 14px 12px; text-align: left;
+      background: #fff9e6; border: 4px solid #d97706; border-radius: 18px;
+      box-shadow: 0 4px 0 #b45309; cursor: pointer; color: #4a2a12;
+      transition: transform 0.08s;
+    }
+    .stage-card:active:not(.locked) { transform: translateY(3px); box-shadow: 0 1px 0 #b45309; }
+    .stage-card.stage2-style { background: #fff0f3; border-color: #e11d48; box-shadow: 0 4px 0 #9f1239; }
+    .stage-card.stage2-style:active:not(.locked) { box-shadow: 0 1px 0 #9f1239; }
+    .stage-card.locked { background: #eceff1; border-color: #90a4ae; box-shadow: 0 4px 0 #607d8b; color: #546e7a; }
+    .stage-card.shake { animation: cardShake 0.35s ease; }
+    @keyframes cardShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .stage-icon {
+      flex-shrink: 0; width: 54px; height: 54px; border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px; background: #fff; border: 3px solid rgba(0,0,0,0.12);
+    }
+    .stage-info { flex: 1; min-width: 0; }
+    .stage-num { font-size: 11px; font-weight: 900; color: #d97706; letter-spacing: 0.5px; }
+    .stage-card.stage2-style .stage-num { color: #e11d48; }
+    .stage-card.locked .stage-num { color: #78909c; }
+    .stage-name { font-size: 16px; font-weight: 900; margin: 2px 0 4px; line-height: 1.2; }
+    .stage-desc { font-size: 11.5px; line-height: 1.35; color: #6b4c35; }
+    .stage-card.locked .stage-desc { color: #546e7a; font-weight: bold; }
+    .stage-record { margin-top: 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .rank-pill {
+      display: inline-block; font-size: 11px; font-weight: 900;
+      padding: 2px 8px; border-radius: 999px; background: #e0e0e0; color: #424242;
+    }
+    .pill-perfect { background: #ffca28; color: #5d2900; }
+    .pill-high { background: #ef5350; color: #fff; }
+    .pill-ok { background: #66bb6a; color: #fff; }
+    .pill-try { background: #90a4ae; color: #fff; }
+    .pill-new { background: #ff4081; color: #fff; }
+    .best-score-txt { font-size: 11px; font-weight: bold; color: #7c593c; }
+
+    .offset-box {
+      margin-top: 12px; padding-top: 10px; border-top: 2px dotted #dfc8a7;
+      font-size: 12px; color: #705035;
+    }
+    .offset-row { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 6px; }
+    .offset-row input[type="range"] { width: 145px; accent-color: #e84e24; touch-action: pan-x; }
+    .offset-val { min-width: 52px; font-weight: bold; color: #4a2a12; }
+    .reset-link {
+      display: inline-block; margin-top: 10px; background: none; border: none;
+      font-size: 11px; color: #9e8268; text-decoration: underline; cursor: pointer;
+    }
+
+    .res-stage-label { font-size: 13px; font-weight: bold; color: #7c593c; margin-bottom: 2px; }
+    .rank-title { font-size: 32px; font-weight: 900; margin: 4px 0 6px; }
+    .rank-perfect { color: #ff9800; text-shadow: 0 2px 0 #fff176; }
+    .rank-high { color: #e53935; }
+    .rank-ok { color: #2e7d32; }
+    .rank-try { color: #546e7a; }
+    .rank-comment { font-size: 13.5px; font-weight: bold; margin: 0 0 12px; color: #5d3a1a; line-height: 1.4; }
+    .unlock-banner {
+      display: none;
+      background: linear-gradient(135deg, #fff3e0 0%, #fce4ec 100%);
+      border: 3px solid #ff4081; border-radius: 16px; padding: 10px 12px;
+      margin-bottom: 12px; color: #ad1457; font-size: 13px; font-weight: 900; line-height: 1.45;
+      animation: popIn 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.75); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .stats-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px;
+      margin-bottom: 16px; background: #f8efdc; padding: 10px 12px;
+      border-radius: 14px; font-size: 13px;
+    }
+    .stat-item { display: flex; justify-content: space-between; padding: 2px 4px; }
+    .stat-label { color: #7c593c; }
+    .stat-num { font-weight: bold; color: #3d210d; }
   </style>
 </head>
 <body>
@@ -231,48 +253,90 @@
     <canvas id="game-canvas"></canvas>
     <button id="back-btn" type="button">やめる</button>
 
-    <!-- タイトル画面 -->
-    <div id="title-overlay" class="overlay">
+    <div id="title-overlay" class="overlay active">
       <div class="card">
-        <div class="title-badge">リズムミニゲーム</div>
-        <h1>コンコン！<br>キツツキ・リズム</h1>
-        <p class="desc">
-          上の<strong>お師匠さん</strong>のリズムを聞いて、<br>
-          おなじリズムで<strong>画面をタップ</strong>しよう！
-        </p>
-        <div class="sound-note">
-          🔊 音をオン（マナーモード解除）にして<br>あそんでね！
-        </div>
-        <button id="start-btn" class="main-btn" type="button">スタート！</button>
-
+        <div class="badge">スマホでたのしいリズムゲーム</div>
+        <h1 class="logo-title">わくわくリズム</h1>
+        <p class="subtitle">音楽にのって、タイミングよくタップしよう！</p>
+        <div class="sound-note">🔊 音をオン（マナーモード解除）にして<br>あそんでね！</div>
+        <button id="go-menu-btn" class="main-btn" type="button">あそぶ！</button>
         <div class="offset-box">
           <div>タイミング調整（イヤホン等のズレ対策）</div>
           <div class="offset-row">
             <span>早い</span>
-            <input id="offset-slider" type="range" min="-120" max="120" step="10" value="0" />
+            <input id="offset-slider-title" type="range" min="-120" max="120" step="10" value="0" />
             <span>遅い</span>
-            <span id="offset-display" class="offset-val">0ms</span>
+            <span id="offset-display-title" class="offset-val">0ms</span>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- リザルト画面 -->
+    <div id="menu-overlay" class="overlay">
+      <div class="card">
+        <div class="menu-header">
+          <h2>ステージをえらぶ</h2>
+          <button id="menu-to-title-btn" class="mini-back-btn" type="button">タイトルへ</button>
+        </div>
+        <div class="stage-list">
+          <button id="stage1-card" class="stage-card" type="button">
+            <div class="stage-icon">🐦</div>
+            <div class="stage-info">
+              <div class="stage-num">STAGE 1</div>
+              <div class="stage-name">コンコン！キツツキ・リズム</div>
+              <div class="stage-desc">お師匠さんのリズムをまねて木をつつこう！</div>
+              <div class="stage-record">
+                <span id="s1-rank-pill" class="rank-pill">未プレイ</span>
+                <span id="s1-best-txt" class="best-score-txt"></span>
+              </div>
+            </div>
+          </button>
+          <button id="stage2-card" class="stage-card stage2-style locked" type="button">
+            <div id="s2-icon" class="stage-icon">🔒</div>
+            <div class="stage-info">
+              <div class="stage-num">STAGE 2</div>
+              <div id="s2-name" class="stage-name">？？？</div>
+              <div id="s2-desc" class="stage-desc">STAGE 1を「平凡」以上でクリアすると解放！</div>
+              <div id="s2-record" class="stage-record" style="display:none;">
+                <span id="s2-rank-pill" class="rank-pill">未プレイ</span>
+                <span id="s2-best-txt" class="best-score-txt"></span>
+              </div>
+            </div>
+          </button>
+        </div>
+        <div class="offset-box">
+          <div>タイミング調整（共通）</div>
+          <div class="offset-row">
+            <span>早い</span>
+            <input id="offset-slider-menu" type="range" min="-120" max="120" step="10" value="0" />
+            <span>遅い</span>
+            <span id="offset-display-menu" class="offset-val">0ms</span>
+          </div>
+        </div>
+        <button id="reset-save-btn" class="reset-link" type="button">セーブデータを初期化</button>
+      </div>
+    </div>
+
     <div id="result-overlay" class="overlay">
       <div class="card">
-        <div class="title-badge">けっかはっぴょう</div>
+        <div class="badge">けっかはっぴょう</div>
+        <div id="res-stage-label" class="res-stage-label">STAGE 1</div>
         <div id="rank-text" class="rank-title rank-high">ハイレベル！</div>
-        <p id="rank-comment" class="rank-comment">森いちばんの キツツキだ！</p>
+        <p id="rank-comment" class="rank-comment"></p>
+        <div id="unlock-banner" class="unlock-banner">
+          🎉 あたらしいミニゲーム<br>『ハンコおし』が あそべるようになったよ！
+        </div>
         <div class="stats-grid">
           <div class="stat-item"><span class="stat-label">スコア</span><span id="res-rate" class="stat-num">100%</span></div>
-          <div class="stat-item"><span class="stat-label">最大コンボ</span><span id="res-combo" class="stat-num">39</span></div>
-          <div class="stat-item"><span class="stat-label">ピッタリ</span><span id="res-perfect" class="stat-num">39</span></div>
+          <div class="stat-item"><span class="stat-label">最大コンボ</span><span id="res-combo" class="stat-num">0</span></div>
+          <div class="stat-item"><span class="stat-label">ピッタリ</span><span id="res-perfect" class="stat-num">0</span></div>
           <div class="stat-item"><span class="stat-label">おしい</span><span id="res-good" class="stat-num">0</span></div>
           <div class="stat-item"><span class="stat-label">ミス</span><span id="res-miss" class="stat-num">0</span></div>
           <div class="stat-item"><span class="stat-label">からぶり</span><span id="res-extra" class="stat-num">0</span></div>
         </div>
+        <button id="play-new-stage-btn" class="green-btn" type="button" style="display:none;">『ハンコおし』であそぶ！</button>
         <button id="retry-btn" class="main-btn" type="button">もういちど！</button>
-        <button id="to-title-btn" class="sub-btn" type="button">タイトルへもどる</button>
+        <button id="res-to-menu-btn" class="sub-btn" type="button">ステージ選択へ</button>
       </div>
     </div>
   </div>
@@ -281,122 +345,128 @@
     (() => {
       "use strict";
 
-      // ==========================================
-      // 定数・曲データ設定
-      // ==========================================
-      const BPM = 110;
-      const SEC_PER_BEAT = 60 / BPM;
-      const SEC_PER_STEP = SEC_PER_BEAT / 2; // 8分音符 (約0.2727秒)
-      const PERFECT_WINDOW = 0.072; // ±72ms
-      const GOOD_WINDOW = 0.130;    // ±130ms (8分音符間隔より小さく設定し干渉を防止)
+      const PERFECT_WINDOW = 0.072;
+      const GOOD_WINDOW = 0.128;
+      const RANK_ORDER = { none: 0, try: 1, ok: 2, high: 3, perfect: 4 };
+      const RANK_LABEL = {
+        none: "未プレイ", try: "やりなおし", ok: "平凡",
+        high: "ハイレベル！", perfect: "パーフェクト!!"
+      };
 
-      // リズムパターン全10フレーズ（0〜3.5拍の範囲、0.5刻み）
-      const PHRASES = [
-        { beats: [0, 1, 2] },                 // 1: 基本の3連「コン・コン・コン」
-        { beats: [0, 1, 2] },                 // 2: もう一度「コン・コン・コン」
-        { beats: [0, 1, 3] },                 // 3: タメあり「コン・コン・（ウン）・コン」
-        { beats: [0, 1, 2, 2.5] },            // 4: 裏拍！「コン・コン・ココン」
-        { beats: [0, 1, 2, 2.5] },            // 5: 裏拍リピート「コン・コン・ココン」
-        { beats: [0, 0.5, 2, 2.5] },          // 6: 跳ねる「ココン・（ウン）・ココン」
-        { beats: [0, 1, 1.5, 2, 3] },         // 7: 軽快「コン・ココ・コン・コン」
-        { beats: [0, 2] },                    // 8: 意表をつく「コン・（ウン）・コン」
-        { beats: [0, 0.5, 1, 1.5, 2] },       // 9: 連打！「ココココ・コン！」
-        { beats: [0, 0.5, 1, 1.5, 2, 3] }     // 10: ラスト「ココココ・コン・コン！」
+      const S1_BPM = 110;
+      const S1_PHRASES = [
+        { beats: [0, 1, 2] }, { beats: [0, 1, 2] }, { beats: [0, 1, 3] },
+        { beats: [0, 1, 2, 2.5] }, { beats: [0, 1, 2, 2.5] }, { beats: [0, 0.5, 2, 2.5] },
+        { beats: [0, 1, 1.5, 2, 3] }, { beats: [0, 2] },
+        { beats: [0, 0.5, 1, 1.5, 2] }, { beats: [0, 0.5, 1, 1.5, 2, 3] }
       ];
 
-      // 小節構成: 0=イントロ, 1=カウントイン, 2..21=10フレーズ(各2小節), 22=フィニッシュ
-      const TOTAL_BARS = 2 + PHRASES.length * 2 + 1; // 23小節
-      const TOTAL_STEPS = TOTAL_BARS * 8;            // 184ステップ
+      const S2_BPM = 114;
+      const S2_BARS = [
+        "double", "double", "triple", "double", "triple",
+        "double", "single", "triple", "double", "double",
+        "triple", "triple", "double", "single", "double",
+        "triple", "double", "triple", "triple"
+      ];
 
-      // ==========================================
-      // DOM要素
-      // ==========================================
-      const canvas = document.getElementById("game-canvas");
-      const ctx = canvas.getContext("2d");
-      const titleOverlay = document.getElementById("title-overlay");
-      const resultOverlay = document.getElementById("result-overlay");
-      const startBtn = document.getElementById("start-btn");
-      const retryBtn = document.getElementById("retry-btn");
-      const toTitleBtn = document.getElementById("to-title-btn");
-      const backBtn = document.getElementById("back-btn");
-      const offsetSlider = document.getElementById("offset-slider");
-      const offsetDisplay = document.getElementById("offset-display");
-
-      // ==========================================
-      // 状態変数
-      // ==========================================
-      let cssWidth = window.innerWidth;
-      let cssHeight = window.innerHeight;
-      let dpr = Math.min(window.devicePixelRatio || 1, 3);
-
-      let gameState = "title"; // "title" | "playing" | "result"
-      let offsetMs = 0;
-
-      // Audio関連
-      let audioCtx = null;
-      let masterComp = null;
-      let songGain = null;
-      let sfxGain = null;
-      let noiseBuffer = null;
-
-      // スケジューリング・譜面
-      let songStartTime = 0;
-      let nextScheduleStep = 0;
-      let schedulerTimer = null;
-      let masterHits = [];
-      let masterStepMap = new Map();
-      let playerNotes = [];
-
-      // スコア・判定
-      let rawScore = 0;
-      let combo = 0;
-      let maxCombo = 0;
-      let perfectCount = 0;
-      let goodCount = 0;
-      let missCount = 0;
-      let extraMissCount = 0;
-      let lastTapRawTime = -10;
-
-      // 演出・アニメーション状態
-      let treeShake = 0;
-      let masterPeckTime = -10;
-      let playerPeckTime = -10;
-      let playerExpr = "normal"; // "normal" | "happy" | "miss"
-      let playerExprUntil = 0;
-      let particles = [];
-      let floatingTexts = [];
-      let treeHoles = [];
-      let finishedTriggered = false;
-      let wormPopProgress = 0;
-      let cloudOffset = 0;
-      let titleAnimTime = 0;
-
-      // ローカルストレージからオフセット復元（安全に読み込み）
-      try {
-        const saved = localStorage.getItem("kitsutsuki_offset_ms");
-        if (saved !== null) {
-          const parsed = parseInt(saved, 10);
-          if (!Number.isNaN(parsed) && parsed >= -120 && parsed <= 120) {
-            offsetMs = parsed;
-            offsetSlider.value = String(offsetMs);
-            offsetDisplay.textContent = (offsetMs > 0 ? "+" : "") + offsetMs + "ms";
+      const SAVE_KEY = "wakuwaku_rhythm_save_v1";
+      function createDefaultSave() {
+        let initialOffset = 0;
+        try {
+          const old = localStorage.getItem("kitsutsuki_offset_ms");
+          if (old !== null) {
+            const p = parseInt(old, 10);
+            if (!Number.isNaN(p) && p >= -120 && p <= 120) initialOffset = p;
           }
-        }
-      } catch (e) {
-        // ストレージ無効環境でも無視
+        } catch (e) {}
+        return {
+          offsetMs: initialOffset,
+          stage2Unlocked: false,
+          stages: { 1: { bestRate: 0, bestRank: "none" }, 2: { bestRate: 0, bestRank: "none" } }
+        };
       }
 
-      offsetSlider.addEventListener("input", () => {
-        offsetMs = parseInt(offsetSlider.value, 10) || 0;
-        offsetDisplay.textContent = (offsetMs > 0 ? "+" : "") + offsetMs + "ms";
+      let saveData = createDefaultSave();
+      function loadSave() {
         try {
-          localStorage.setItem("kitsutsuki_offset_ms", String(offsetMs));
-        } catch (e) {}
-      });
+          const raw = localStorage.getItem(SAVE_KEY);
+          if (!raw) return;
+          const obj = JSON.parse(raw);
+          if (obj && typeof obj === "object") {
+            if (typeof obj.offsetMs === "number" && obj.offsetMs >= -120 && obj.offsetMs <= 120) saveData.offsetMs = obj.offsetMs;
+            if (typeof obj.stage2Unlocked === "boolean") saveData.stage2Unlocked = obj.stage2Unlocked;
+            if (obj.stages && typeof obj.stages === "object") {
+              [1, 2].forEach((id) => {
+                const st = obj.stages[id];
+                if (st && typeof st === "object") {
+                  if (typeof st.bestRate === "number") saveData.stages[id].bestRate = st.bestRate;
+                  if (typeof st.bestRank === "string" && RANK_ORDER[st.bestRank] !== undefined) saveData.stages[id].bestRank = st.bestRank;
+                }
+              });
+            }
+          }
+        } catch (e) { saveData = createDefaultSave(); }
+      }
+      function writeSave() {
+        try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (e) {}
+      }
+      loadSave();
 
-      // ==========================================
-      // Canvas リサイズ処理
-      // ==========================================
+      const canvas = document.getElementById("game-canvas");
+      const ctx = canvas.getContext("2d");
+      const backBtn = document.getElementById("back-btn");
+      const titleOverlay = document.getElementById("title-overlay");
+      const menuOverlay = document.getElementById("menu-overlay");
+      const resultOverlay = document.getElementById("result-overlay");
+      const goMenuBtn = document.getElementById("go-menu-btn");
+      const menuToTitleBtn = document.getElementById("menu-to-title-btn");
+      const stage1Card = document.getElementById("stage1-card");
+      const stage2Card = document.getElementById("stage2-card");
+      const resetSaveBtn = document.getElementById("reset-save-btn");
+      const retryBtn = document.getElementById("retry-btn");
+      const resToMenuBtn = document.getElementById("res-to-menu-btn");
+      const playNewStageBtn = document.getElementById("play-new-stage-btn");
+      const unlockBanner = document.getElementById("unlock-banner");
+      const offsetSliderTitle = document.getElementById("offset-slider-title");
+      const offsetDisplayTitle = document.getElementById("offset-display-title");
+      const offsetSliderMenu = document.getElementById("offset-slider-menu");
+      const offsetDisplayMenu = document.getElementById("offset-display-menu");
+
+      function syncOffsetUI(val) {
+        saveData.offsetMs = val;
+        const txt = (val > 0 ? "+" : "") + val + "ms";
+        offsetSliderTitle.value = String(val);
+        offsetDisplayTitle.textContent = txt;
+        offsetSliderMenu.value = String(val);
+        offsetDisplayMenu.textContent = txt;
+        writeSave();
+      }
+      syncOffsetUI(saveData.offsetMs);
+      offsetSliderTitle.addEventListener("input", () => syncOffsetUI(parseInt(offsetSliderTitle.value, 10) || 0));
+      offsetSliderMenu.addEventListener("input", () => syncOffsetUI(parseInt(offsetSliderMenu.value, 10) || 0));
+
+      let cssWidth = window.innerWidth, cssHeight = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 3);
+      let screenMode = "title", activeStage = 1;
+
+      let audioCtx = null, masterComp = null, songGain = null, sfxGain = null, noiseBuffer = null;
+      let currentBpm = 110, secPerBeat = 60 / 110, secPerStep = secPerBeat / 2;
+      let totalBars = 23, totalSteps = 184, songStartTime = 0, nextScheduleStep = 0, schedulerTimer = null;
+
+      let playerNotes = [], rawScore = 0, combo = 0, maxCombo = 0;
+      let perfectCount = 0, goodCount = 0, missCount = 0, extraMissCount = 0;
+      let lastTapRawTime = -10, finishedTriggered = false;
+      let particles = [], floatingTexts = [], cloudOffset = 0;
+
+      let masterHits = [], masterStepMap = new Map(), treeShake = 0;
+      let masterPeckTime = -10, playerPeckTime = -10, playerExpr = "normal", playerExprUntil = 0;
+      let treeHoles = [], wormPopProgress = 0;
+
+      let stampDocs = [], stampCues = [], stampCueStepMap = new Map();
+      let stampHitTime = -10, stampX = 210, stampTargetX = 210, deskShake = 0;
+      let bossExpr = "normal", bossExprUntil = 0, bossCallText = "", bossCallUntil = 0, bossPopTime = -10;
+      let badStampMarks = [];
+
       function resizeCanvas() {
         cssWidth = window.innerWidth;
         cssHeight = window.innerHeight;
@@ -406,12 +476,20 @@
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
       window.addEventListener("resize", resizeCanvas);
-      window.addEventListener("orientationchange", () => setTimeout(resizeCanvas, 100));
+      window.addEventListener("orientationchange", () => setTimeout(resizeCanvas, 120));
       resizeCanvas();
 
-      // ==========================================
-      // Web Audio API 音声合成エンジン
-      // ==========================================
+      function drawRoundedRect(x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
       function ensureAudio() {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!audioCtx) {
@@ -420,23 +498,16 @@
           masterComp.threshold.value = -10;
           masterComp.ratio.value = 6;
           masterComp.connect(audioCtx.destination);
-
           sfxGain = audioCtx.createGain();
           sfxGain.gain.value = 0.9;
           sfxGain.connect(masterComp);
 
-          // シェイカーや空振り音用のホワイトノイズバッファを事前生成
-          const bufLen = audioCtx.sampleRate * 0.3;
+          const bufLen = Math.floor(audioCtx.sampleRate * 0.35);
           noiseBuffer = audioCtx.createBuffer(1, bufLen, audioCtx.sampleRate);
           const data = noiseBuffer.getChannelData(0);
-          for (let i = 0; i < bufLen; i++) {
-            data[i] = Math.random() * 2 - 1;
-          }
+          for (let i = 0; i < bufLen; i++) data[i] = Math.random() * 2 - 1;
         }
-        if (audioCtx.state === "suspended") {
-          audioCtx.resume();
-        }
-        // iOS Safari確実アンロック用の無音1サンプル再生
+        if (audioCtx.state === "suspended") audioCtx.resume();
         try {
           const silent = audioCtx.createBuffer(1, 1, 22050);
           const src = audioCtx.createBufferSource();
@@ -447,7 +518,7 @@
       }
 
       function createFreshSongGain() {
-        if (songGain) {
+        if (songGain && audioCtx) {
           try {
             songGain.gain.cancelScheduledValues(audioCtx.currentTime);
             songGain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
@@ -459,307 +530,444 @@
         songGain.connect(masterComp);
       }
 
-      // 柔らかいキックドラム
-      function playKick(time) {
-        if (!songGain) return;
+      function playUISound(type) {
+        if (!audioCtx || !sfxGain) return;
+        const now = audioCtx.currentTime;
         const osc = audioCtx.createOscillator();
         const g = audioCtx.createGain();
+        if (type === "lock") {
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.setValueAtTime(140, now + 0.06);
+          g.gain.setValueAtTime(0.16, now);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+          osc.connect(g); g.connect(sfxGain);
+          osc.start(now); osc.stop(now + 0.15);
+        } else {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(660, now);
+          osc.frequency.exponentialRampToValueAtTime(990, now + 0.08);
+          g.gain.setValueAtTime(0.22, now);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+          osc.connect(g); g.connect(sfxGain);
+          osc.start(now); osc.stop(now + 0.13);
+        }
+      }
+
+      function playKick(time, vol = 0.30) {
+        if (!songGain) return;
+        const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
         osc.type = "sine";
         osc.frequency.setValueAtTime(135, time);
         osc.frequency.exponentialRampToValueAtTime(42, time + 0.11);
-        g.gain.setValueAtTime(0.32, time);
+        g.gain.setValueAtTime(vol, time);
         g.gain.exponentialRampToValueAtTime(0.0001, time + 0.14);
-        osc.connect(g);
-        g.connect(songGain);
-        osc.start(time);
-        osc.stop(time + 0.15);
+        osc.connect(g); g.connect(songGain);
+        osc.start(time); osc.stop(time + 0.15);
       }
 
-      // ウッドベース
-      function playBass(time, freq) {
+      function playBass(time, freq, vol = 0.21) {
         if (!songGain) return;
-        const osc = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
+        const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
         osc.type = "triangle";
         osc.frequency.setValueAtTime(freq, time);
-        g.gain.setValueAtTime(0.22, time);
-        g.gain.exponentialRampToValueAtTime(0.0001, time + 0.24);
-        osc.connect(g);
-        g.connect(songGain);
-        osc.start(time);
-        osc.stop(time + 0.26);
+        g.gain.setValueAtTime(vol, time);
+        g.gain.exponentialRampToValueAtTime(0.0001, time + 0.23);
+        osc.connect(g); g.connect(songGain);
+        osc.start(time); osc.stop(time + 0.25);
       }
 
-      // 軽快なコード伴奏（マリンバ・ウクレレ風）
-      function playChord(time, freqs, vol = 0.085, dur = 0.16) {
+      function playChord(time, freqs, vol = 0.08, dur = 0.16, wave = "triangle") {
         if (!songGain) return;
         freqs.forEach((f) => {
-          const osc = audioCtx.createOscillator();
-          const g = audioCtx.createGain();
-          osc.type = "triangle";
+          const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+          osc.type = wave;
           osc.frequency.setValueAtTime(f, time);
           g.gain.setValueAtTime(0.0001, time);
           g.gain.linearRampToValueAtTime(vol, time + 0.01);
           g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
-          osc.connect(g);
-          g.connect(songGain);
-          osc.start(time);
-          osc.stop(time + dur + 0.02);
+          osc.connect(g); g.connect(songGain);
+          osc.start(time); osc.stop(time + dur + 0.02);
         });
       }
 
-      // シェイカー（森のパーカッション風）
       function playShaker(time, vol = 0.06) {
         if (!songGain || !noiseBuffer) return;
         const src = audioCtx.createBufferSource();
         src.buffer = noiseBuffer;
         const filter = audioCtx.createBiquadFilter();
         filter.type = "highpass";
-        filter.frequency.setValueAtTime(5500, time);
+        filter.frequency.setValueAtTime(5800, time);
         const g = audioCtx.createGain();
         g.gain.setValueAtTime(vol, time);
         g.gain.exponentialRampToValueAtTime(0.0001, time + 0.045);
-        src.connect(filter);
-        filter.connect(g);
-        g.connect(songGain);
-        src.start(time);
-        src.stop(time + 0.05);
+        src.connect(filter); filter.connect(g); g.connect(songGain);
+        src.start(time); src.stop(time + 0.05);
       }
 
-      // カウントイン音（「1・2・3・ハイ！」）
       function playCountBeep(time, isHigh) {
         if (!songGain) return;
-        const osc = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
+        const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
         osc.type = "sine";
         osc.frequency.setValueAtTime(isHigh ? 1046.5 : 659.25, time);
         g.gain.setValueAtTime(0.24, time);
         g.gain.exponentialRampToValueAtTime(0.0001, time + 0.12);
-        osc.connect(g);
-        g.connect(songGain);
-        osc.start(time);
-        osc.stop(time + 0.14);
+        osc.connect(g); g.connect(songGain);
+        osc.start(time); osc.stop(time + 0.14);
       }
 
-      // お師匠さんの木つつき音（深みのあるウッドブロック「ポクッ！」）
-      function playMasterPeckSound(time) {
+      function playFinishFanfare(time, notes) {
         if (!songGain) return;
-        // 木の共鳴トーン
-        const osc = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(620, time);
-        osc.frequency.exponentialRampToValueAtTime(410, time + 0.055);
-        g.gain.setValueAtTime(0.55, time);
-        g.gain.exponentialRampToValueAtTime(0.0001, time + 0.08);
-        osc.connect(g);
-        g.connect(songGain);
-        osc.start(time);
-        osc.stop(time + 0.09);
-
-        // クチバシのアタック音
-        const clickOsc = audioCtx.createOscillator();
-        const cg = audioCtx.createGain();
-        clickOsc.type = "triangle";
-        clickOsc.frequency.setValueAtTime(1400, time);
-        clickOsc.frequency.exponentialRampToValueAtTime(500, time + 0.02);
-        cg.gain.setValueAtTime(0.25, time);
-        cg.gain.exponentialRampToValueAtTime(0.0001, time + 0.025);
-        clickOsc.connect(cg);
-        cg.connect(songGain);
-        clickOsc.start(time);
-        clickOsc.stop(time + 0.03);
-      }
-
-      // プレイヤーの木つつき音（爽快で明るい「コン！」）
-      function playPlayerPeckSound(quality) {
-        if (!audioCtx || !sfxGain) return;
-        const now = audioCtx.currentTime;
-
-        if (quality === "miss") {
-          // スカッ！／イタタ音
-          const osc = audioCtx.createOscillator();
-          const g = audioCtx.createGain();
-          osc.type = "sawtooth";
-          osc.frequency.setValueAtTime(220, now);
-          osc.frequency.exponentialRampToValueAtTime(110, now + 0.11);
-          g.gain.setValueAtTime(0.18, now);
-          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
-          osc.connect(g);
-          g.connect(sfxGain);
-          osc.start(now);
-          osc.stop(now + 0.14);
-          return;
-        }
-
-        if (quality === "soft") {
-          // 師匠ターン中の控えめタップ音
-          const osc = audioCtx.createOscillator();
-          const g = audioCtx.createGain();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(520, now);
-          osc.frequency.exponentialRampToValueAtTime(340, now + 0.04);
-          g.gain.setValueAtTime(0.14, now);
-          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
-          osc.connect(g);
-          g.connect(sfxGain);
-          osc.start(now);
-          osc.stop(now + 0.06);
-          return;
-        }
-
-        // Perfect / Good の気持ちいい木つつき音
-        const baseFreq = quality === "perfect" ? 880 : 760;
-        const osc = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(baseFreq, now);
-        osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.68, now + 0.055);
-        g.gain.setValueAtTime(0.55, now);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
-        osc.connect(g);
-        g.connect(sfxGain);
-        osc.start(now);
-        osc.stop(now + 0.095);
-
-        // Perfect時はキラッとした高音ハーモニクスをプラス
-        if (quality === "perfect") {
-          const chime = audioCtx.createOscillator();
-          const cg = audioCtx.createGain();
-          chime.type = "triangle";
-          chime.frequency.setValueAtTime(1567.98, now); // G6
-          cg.gain.setValueAtTime(0.16, now);
-          cg.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
-          chime.connect(cg);
-          cg.connect(sfxGain);
-          chime.start(now);
-          chime.stop(now + 0.15);
-        }
-      }
-
-      // フィニッシュ決め和音
-      function playFinishFanfare(time) {
-        if (!songGain) return;
-        const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
         notes.forEach((f, idx) => {
           const t = time + idx * 0.035;
-          const osc = audioCtx.createOscillator();
-          const g = audioCtx.createGain();
+          const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
           osc.type = "triangle";
           osc.frequency.setValueAtTime(f, t);
           g.gain.setValueAtTime(0.0001, t);
           g.gain.linearRampToValueAtTime(0.18, t + 0.015);
           g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
-          osc.connect(g);
-          g.connect(songGain);
-          osc.start(t);
-          osc.stop(t + 0.95);
+          osc.connect(g); g.connect(songGain);
+          osc.start(t); osc.stop(t + 0.95);
         });
       }
 
-      // ==========================================
-      // 譜面構築・スケジューリング
-      // ==========================================
-      function stepToTime(step) {
-        return songStartTime + step * SEC_PER_STEP;
+      function playMasterPeckSound(time) {
+        if (!songGain) return;
+        const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(620, time);
+        osc.frequency.exponentialRampToValueAtTime(410, time + 0.055);
+        g.gain.setValueAtTime(0.55, time);
+        g.gain.exponentialRampToValueAtTime(0.0001, time + 0.08);
+        osc.connect(g); g.connect(songGain);
+        osc.start(time); osc.stop(time + 0.09);
+
+        const cOsc = audioCtx.createOscillator(), cg = audioCtx.createGain();
+        cOsc.type = "triangle";
+        cOsc.frequency.setValueAtTime(1400, time);
+        cOsc.frequency.exponentialRampToValueAtTime(500, time + 0.02);
+        cg.gain.setValueAtTime(0.25, time);
+        cg.gain.exponentialRampToValueAtTime(0.0001, time + 0.025);
+        cOsc.connect(cg); cg.connect(songGain);
+        cOsc.start(time); cOsc.stop(time + 0.03);
       }
 
-      function buildChart() {
-        masterHits = [];
-        masterStepMap.clear();
-        playerNotes = [];
+      function playPlayerPeckSound(quality) {
+        if (!audioCtx || !sfxGain) return;
+        const now = audioCtx.currentTime;
+        if (quality === "miss" || quality === "soft") {
+          const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+          osc.type = quality === "miss" ? "sawtooth" : "sine";
+          osc.frequency.setValueAtTime(quality === "miss" ? 220 : 520, now);
+          osc.frequency.exponentialRampToValueAtTime(quality === "miss" ? 110 : 340, now + (quality === "miss" ? 0.11 : 0.04));
+          g.gain.setValueAtTime(quality === "miss" ? 0.18 : 0.14, now);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + (quality === "miss" ? 0.13 : 0.05));
+          osc.connect(g); g.connect(sfxGain);
+          osc.start(now); osc.stop(now + 0.14);
+          return;
+        }
+        const baseFreq = quality === "perfect" ? 880 : 760;
+        const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.68, now + 0.055);
+        g.gain.setValueAtTime(0.55, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
+        osc.connect(g); g.connect(sfxGain);
+        osc.start(now); osc.stop(now + 0.095);
 
-        PHRASES.forEach((phrase, pIdx) => {
+        if (quality === "perfect") {
+          const ch = audioCtx.createOscillator(), cg = audioCtx.createGain();
+          ch.type = "triangle"; ch.frequency.setValueAtTime(1567.98, now);
+          cg.gain.setValueAtTime(0.16, now);
+          cg.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+          ch.connect(cg); cg.connect(sfxGain);
+          ch.start(now); ch.stop(now + 0.15);
+        }
+      }
+
+      function playPaperSlideSound(time) {
+        if (!songGain || !noiseBuffer) return;
+        const src = audioCtx.createBufferSource();
+        src.buffer = noiseBuffer;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.setValueAtTime(1400, time);
+        filter.frequency.exponentialRampToValueAtTime(3600, time + 0.10);
+        filter.Q.value = 1.6;
+        const g = audioCtx.createGain();
+        g.gain.setValueAtTime(0.0001, time);
+        g.gain.linearRampToValueAtTime(0.32, time + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, time + 0.12);
+        src.connect(filter); filter.connect(g); g.connect(songGain);
+        src.start(time); src.stop(time + 0.13);
+      }
+
+      function playTripleCueSound(time, cueIndex) {
+        if (!songGain) return;
+        const freq = cueIndex === 1 ? 880 : 1174.66;
+        const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, time);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.03, time + 0.04);
+        g.gain.setValueAtTime(0.0001, time);
+        g.gain.linearRampToValueAtTime(0.45, time + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, time + 0.14);
+        osc.connect(g); g.connect(songGain);
+        osc.start(time); osc.stop(time + 0.15);
+
+        const osc2 = audioCtx.createOscillator(), g2 = audioCtx.createGain();
+        osc2.type = "sine"; osc2.frequency.setValueAtTime(freq * 2, time);
+        g2.gain.setValueAtTime(0.18, time);
+        g2.gain.exponentialRampToValueAtTime(0.0001, time + 0.10);
+        osc2.connect(g2); g2.connect(songGain);
+        osc2.start(time); osc2.stop(time + 0.11);
+      }
+
+      function playStampSound(quality, isTripleLast = false) {
+        if (!audioCtx || !sfxGain) return;
+        const now = audioCtx.currentTime;
+        if (quality === "miss" || quality === "soft") {
+          const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+          osc.type = quality === "miss" ? "sawtooth" : "sine";
+          osc.frequency.setValueAtTime(quality === "miss" ? 190 : 240, now);
+          osc.frequency.exponentialRampToValueAtTime(quality === "miss" ? 95 : 120, now + (quality === "miss" ? 0.12 : 0.05));
+          g.gain.setValueAtTime(quality === "miss" ? 0.18 : 0.14, now);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + (quality === "miss" ? 0.13 : 0.06));
+          osc.connect(g); g.connect(sfxGain);
+          osc.start(now); osc.stop(now + 0.14);
+          return;
+        }
+        const thud = audioCtx.createOscillator(), tg = audioCtx.createGain();
+        thud.type = "sine";
+        thud.frequency.setValueAtTime(210, now);
+        thud.frequency.exponentialRampToValueAtTime(62, now + 0.08);
+        tg.gain.setValueAtTime(0.58, now);
+        tg.gain.exponentialRampToValueAtTime(0.0001, now + 0.10);
+        thud.connect(tg); tg.connect(sfxGain);
+        thud.start(now); thud.stop(now + 0.11);
+
+        const pop = audioCtx.createOscillator(), pg = audioCtx.createGain();
+        pop.type = "triangle";
+        const topFreq = isTripleLast ? 1046.5 : (quality === "perfect" ? 784 : 660);
+        pop.frequency.setValueAtTime(topFreq, now);
+        pop.frequency.exponentialRampToValueAtTime(topFreq * 0.55, now + 0.06);
+        pg.gain.setValueAtTime(0.32, now);
+        pg.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
+        pop.connect(pg); pg.connect(sfxGain);
+        pop.start(now); pop.stop(now + 0.095);
+
+        if (isTripleLast) {
+          [1046.5, 1318.5, 1567.98].forEach((f, idx) => {
+            const c = audioCtx.createOscillator(), cg = audioCtx.createGain();
+            c.type = "triangle"; c.frequency.setValueAtTime(f, now + idx * 0.02);
+            cg.gain.setValueAtTime(0.14, now + idx * 0.02);
+            cg.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+            c.connect(cg); cg.connect(sfxGain);
+            c.start(now + idx * 0.02); c.stop(now + 0.24);
+          });
+        } else if (quality === "perfect") {
+          const ch = audioCtx.createOscillator(), cg = audioCtx.createGain();
+          ch.type = "sine"; ch.frequency.setValueAtTime(1396.91, now);
+          cg.gain.setValueAtTime(0.13, now);
+          cg.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+          ch.connect(cg); cg.connect(sfxGain);
+          ch.start(now); ch.stop(now + 0.14);
+        }
+      }
+      /* === ここまで前半（このすぐ下に後半を貼り付けてください） === */
+/* === ここから後半 === */
+      function stepToTime(step) { return songStartTime + step * secPerStep; }
+
+      function buildStage1Chart() {
+        currentBpm = S1_BPM;
+        secPerBeat = 60 / currentBpm;
+        secPerStep = secPerBeat / 2;
+        totalBars = 2 + S1_PHRASES.length * 2 + 1;
+        totalSteps = totalBars * 8;
+        masterHits = []; masterStepMap.clear(); playerNotes = [];
+
+        S1_PHRASES.forEach((phrase, pIdx) => {
           const masterBar = 2 + pIdx * 2;
           const playerBar = masterBar + 1;
-
           phrase.beats.forEach((beat, nIdx) => {
             const subStep = Math.round(beat * 2);
             const mStep = masterBar * 8 + subStep;
             const pStep = playerBar * 8 + subStep;
-
-            const mHit = {
-              step: mStep,
-              time: stepToTime(mStep),
-              phraseIdx: pIdx,
-              noteIdx: nIdx,
-              triggered: false
-            };
+            const mHit = { step: mStep, time: stepToTime(mStep), phraseIdx: pIdx, noteIdx: nIdx, triggered: false };
             masterHits.push(mHit);
             masterStepMap.set(mStep, mHit);
-
-            playerNotes.push({
-              step: pStep,
-              time: stepToTime(pStep),
-              phraseIdx: pIdx,
-              noteIdx: nIdx,
-              state: "pending" // "pending" | "perfect" | "good" | "miss"
-            });
+            playerNotes.push({ step: pStep, time: stepToTime(pStep), phraseIdx: pIdx, noteIdx: nIdx, state: "pending" });
           });
         });
       }
 
-      // コード進行（4小節サイクル: C -> F -> G7 -> C）
-      const CHORD_PROG = [
-        { bass1: 130.81, bass2: 98.00, chord: [329.63, 392.00, 523.25] }, // C
-        { bass1: 87.31,  bass2: 130.81, chord: [349.23, 440.00, 523.25] }, // F
-        { bass1: 98.00,  bass2: 146.83, chord: [349.23, 392.00, 493.88] }, // G7
-        { bass1: 130.81, bass2: 98.00, chord: [329.63, 392.00, 523.25] }  // C
+      function buildStage2Chart() {
+        currentBpm = S2_BPM;
+        secPerBeat = 60 / currentBpm;
+        secPerStep = secPerBeat / 2;
+        totalBars = 2 + S2_BARS.length + 1;
+        totalSteps = totalBars * 8;
+        stampDocs = []; stampCues = []; stampCueStepMap.clear(); playerNotes = [];
+
+        let docIdCounter = 0;
+        S2_BARS.forEach((barType, idx) => {
+          const bar = 2 + idx;
+          const prevWasTriple = idx > 0 && S2_BARS[idx - 1] === "triple";
+
+          if (barType === "double" || barType === "single") {
+            const slots = barType === "double" ? [0, 4] : [0];
+            slots.forEach((offset) => {
+              const docId = docIdCounter++;
+              const cueStep = bar * 8 + offset;
+              const hitStep = bar * 8 + offset + 2;
+              const cueTime = stepToTime(cueStep);
+              const hitTime = stepToTime(hitStep);
+
+              stampDocs.push({
+                id: docId, type: "single", enterTime: cueTime,
+                lastHitTime: hitTime, exitStartTime: hitTime + 0.22, stamps: [null]
+              });
+              const cue = { step: cueStep, time: cueTime, kind: "paper", docId, triggered: false };
+              stampCues.push(cue);
+              stampCueStepMap.set(cueStep, cue);
+              playerNotes.push({
+                step: hitStep, time: hitTime, docId, slotIdx: 0,
+                isTriple: false, isTripleLast: false, state: "pending"
+              });
+            });
+          } else if (barType === "triple") {
+            const docId = docIdCounter++;
+            const cueStep1 = bar * 8 + 0;
+            const cueStep2 = bar * 8 + 2;
+            const hitSteps = [bar * 8 + 4, bar * 8 + 5, bar * 8 + 6];
+            const cueTime1 = stepToTime(cueStep1);
+            const cueTime2 = stepToTime(cueStep2);
+            const lastHitTime = stepToTime(hitSteps[2]);
+
+            stampDocs.push({
+              id: docId, type: "triple", enterTime: cueTime1, cueTime2,
+              lastHitTime, exitStartTime: lastHitTime + 0.26, stamps: [null, null, null]
+            });
+            const cue1 = { step: cueStep1, time: cueTime1, kind: "triple1", consecutive: prevWasTriple, docId, triggered: false };
+            const cue2 = { step: cueStep2, time: cueTime2, kind: "triple2", consecutive: prevWasTriple, docId, triggered: false };
+            stampCues.push(cue1, cue2);
+            stampCueStepMap.set(cueStep1, cue1);
+            stampCueStepMap.set(cueStep2, cue2);
+
+            hitSteps.forEach((hStep, sIdx) => {
+              playerNotes.push({
+                step: hStep, time: stepToTime(hStep), docId, slotIdx: sIdx,
+                isTriple: true, isTripleLast: sIdx === 2, state: "pending"
+              });
+            });
+          }
+        });
+      }
+
+      const S1_CHORDS = [
+        { bass1: 130.81, bass2: 98.00, chord: [329.63, 392.00, 523.25] },
+        { bass1: 87.31,  bass2: 130.81, chord: [349.23, 440.00, 523.25] },
+        { bass1: 98.00,  bass2: 146.83, chord: [349.23, 392.00, 493.88] },
+        { bass1: 130.81, bass2: 98.00, chord: [329.63, 392.00, 523.25] }
+      ];
+      const S2_CHORDS = [
+        { bass1: 87.31,  bass2: 130.81, chord: [349.23, 440.00, 523.25] },
+        { bass1: 146.83, bass2: 110.00, chord: [349.23, 440.00, 587.33] },
+        { bass1: 98.00,  bass2: 146.83, chord: [392.00, 466.16, 587.33] },
+        { bass1: 130.81, bass2: 98.00,  chord: [392.00, 466.16, 523.25] }
       ];
 
       function scheduleStep(step, time) {
-        const bar = Math.floor(step / 8);
-        const sub = step % 8;
-
-        // 0〜21小節：軽快な森のBGM
-        if (bar < TOTAL_BARS - 1) {
-          const prog = CHORD_PROG[bar % 4];
-          if (sub === 0) {
-            playKick(time);
-            playBass(time, prog.bass1);
-          } else if (sub === 4) {
-            playKick(time);
-            playBass(time, prog.bass2);
-          } else if (sub === 2 || sub === 6) {
-            playShaker(time, 0.065);
-            playChord(time, prog.chord, bar >= 16 ? 0.095 : 0.075);
-          } else if (bar >= 16) {
-            // 後半の盛り上がり用細かいシェイカー
-            playShaker(time, 0.032);
+        const bar = Math.floor(step / 8), sub = step % 8;
+        if (activeStage === 1) {
+          if (bar < totalBars - 1) {
+            const prog = S1_CHORDS[bar % 4];
+            if (sub === 0) { playKick(time, 0.30); playBass(time, prog.bass1, 0.21); }
+            else if (sub === 4) { playKick(time, 0.28); playBass(time, prog.bass2, 0.21); }
+            else if (sub === 2 || sub === 6) { playShaker(time, 0.065); playChord(time, prog.chord, bar >= 16 ? 0.095 : 0.075, 0.16, "triangle"); }
+            else if (bar >= 16) { playShaker(time, 0.032); }
+            if (bar === 1 && (sub === 0 || sub === 2 || sub === 4 || sub === 6)) playCountBeep(time, sub === 6);
+            if (masterStepMap.has(step)) playMasterPeckSound(time);
+          } else if (bar === totalBars - 1 && sub === 0) {
+            playFinishFanfare(time, [523.25, 659.25, 783.99, 1046.5]);
           }
-
-          // カウントイン（小節1）
-          if (bar === 1 && (sub === 0 || sub === 2 || sub === 4 || sub === 6)) {
-            playCountBeep(time, sub === 6);
+        } else {
+          if (bar < totalBars - 1) {
+            const prog = S2_CHORDS[bar % 4];
+            if (sub === 0) { playKick(time, 0.28); playBass(time, prog.bass1, 0.22); }
+            else if (sub === 4) { playKick(time, 0.26); playBass(time, prog.bass2, 0.22); }
+            else if (sub === 2 || sub === 6) { playShaker(time, 0.075); playChord(time, prog.chord, bar >= 16 ? 0.088 : 0.072, 0.14, "sine"); }
+            else if (bar >= 16) { playShaker(time, 0.038); }
+            if (bar === 1 && (sub === 0 || sub === 2 || sub === 4 || sub === 6)) playCountBeep(time, sub === 6);
+            const cue = stampCueStepMap.get(step);
+            if (cue) {
+              if (cue.kind === "paper") playPaperSlideSound(time);
+              else if (cue.kind === "triple1") { playPaperSlideSound(time); playTripleCueSound(time, 1); }
+              else if (cue.kind === "triple2") playTripleCueSound(time, 2);
+            }
+          } else if (bar === totalBars - 1 && sub === 0) {
+            playFinishFanfare(time, [349.23, 440.0, 523.25, 698.46]);
           }
-
-          // お師匠さんのノック音
-          if (masterStepMap.has(step)) {
-            playMasterPeckSound(time);
-          }
-        } else if (bar === TOTAL_BARS - 1 && sub === 0) {
-          // フィニッシュ！
-          playFinishFanfare(time);
         }
       }
 
       function runScheduler() {
-        if (gameState !== "playing" || !audioCtx) return;
+        if (screenMode !== "playing" || !audioCtx) return;
         const ahead = 0.16;
-        while (nextScheduleStep < TOTAL_STEPS && stepToTime(nextScheduleStep) < audioCtx.currentTime + ahead) {
+        while (nextScheduleStep < totalSteps && stepToTime(nextScheduleStep) < audioCtx.currentTime + ahead) {
           scheduleStep(nextScheduleStep, stepToTime(nextScheduleStep));
           nextScheduleStep++;
         }
       }
 
-      // ==========================================
-      // ゲーム開始・終了制御
-      // ==========================================
-      function stopGameCleanly() {
-        if (schedulerTimer !== null) {
-          clearInterval(schedulerTimer);
-          schedulerTimer = null;
+      function showOverlay(mode) {
+        titleOverlay.classList.toggle("active", mode === "title");
+        menuOverlay.classList.toggle("active", mode === "menu");
+        resultOverlay.classList.toggle("active", mode === "result");
+        backBtn.style.display = mode === "playing" ? "block" : "none";
+      }
+
+      function applyRankPill(el, rank, isNew) {
+        el.className = "rank-pill";
+        if (isNew) { el.classList.add("pill-new"); el.textContent = "NEW! あそべるよ"; return; }
+        el.textContent = RANK_LABEL[rank] || "未プレイ";
+        if (rank === "perfect") el.classList.add("pill-perfect");
+        else if (rank === "high") el.classList.add("pill-high");
+        else if (rank === "ok") el.classList.add("pill-ok");
+        else if (rank === "try") el.classList.add("pill-try");
+      }
+
+      function refreshMenuUI() {
+        const s1 = saveData.stages[1];
+        applyRankPill(document.getElementById("s1-rank-pill"), s1.bestRank, false);
+        document.getElementById("s1-best-txt").textContent = s1.bestRank !== "none" ? ("ベスト " + s1.bestRate + "%") : "";
+
+        const s2 = saveData.stages[2];
+        const unlocked = saveData.stage2Unlocked;
+        stage2Card.classList.toggle("locked", !unlocked);
+        const s2Icon = document.getElementById("s2-icon");
+        const s2Name = document.getElementById("s2-name");
+        const s2Desc = document.getElementById("s2-desc");
+        const s2Rec = document.getElementById("s2-record");
+
+        if (unlocked) {
+          s2Icon.textContent = "💮";
+          s2Name.textContent = "ポンポン！ハンコおし";
+          s2Desc.textContent = "書類にハンコ！「ピッ！ピッ！」の合図で3連押し！";
+          s2Rec.style.display = "flex";
+          applyRankPill(document.getElementById("s2-rank-pill"), s2.bestRank, s2.bestRank === "none");
+          document.getElementById("s2-best-txt").textContent = s2.bestRank !== "none" ? ("ベスト " + s2.bestRate + "%") : "";
+        } else {
+          s2Icon.textContent = "🔒";
+          s2Name.textContent = "ハンコおし（ロック中）";
+          s2Desc.textContent = "STAGE 1を「平凡」以上(60%〜)でクリアすると解放！";
+          s2Rec.style.display = "none";
         }
+      }
+
+      function stopGameCleanly() {
+        if (schedulerTimer !== null) { clearInterval(schedulerTimer); schedulerTimer = null; }
         if (songGain && audioCtx) {
           try {
             songGain.gain.cancelScheduledValues(audioCtx.currentTime);
@@ -770,851 +978,715 @@
         }
       }
 
-      async function startGame() {
-        ensureAudio();
-        if (audioCtx.state === "suspended") {
-          try { await audioCtx.resume(); } catch (e) {}
-        }
+      function openMenu() { stopGameCleanly(); screenMode = "menu"; refreshMenuUI(); showOverlay("menu"); }
+      function openTitle() { stopGameCleanly(); screenMode = "title"; showOverlay("title"); }
 
+      async function startStage(stageId) {
+        ensureAudio();
+        if (audioCtx.state === "suspended") { try { await audioCtx.resume(); } catch (e) {} }
         stopGameCleanly();
         createFreshSongGain();
+        activeStage = stageId;
 
-        // 状態完全初期化
-        rawScore = 0;
-        combo = 0;
-        maxCombo = 0;
-        perfectCount = 0;
-        goodCount = 0;
-        missCount = 0;
-        extraMissCount = 0;
-        lastTapRawTime = -10;
-        treeShake = 0;
-        masterPeckTime = -10;
-        playerPeckTime = -10;
-        playerExpr = "normal";
-        playerExprUntil = 0;
-        particles = [];
-        floatingTexts = [];
-        treeHoles = [];
-        finishedTriggered = false;
-        wormPopProgress = 0;
+        rawScore = 0; combo = 0; maxCombo = 0;
+        perfectCount = 0; goodCount = 0; missCount = 0; extraMissCount = 0;
+        lastTapRawTime = -10; finishedTriggered = false;
+        particles = []; floatingTexts = [];
+        treeShake = 0; masterPeckTime = -10; playerPeckTime = -10;
+        playerExpr = "normal"; playerExprUntil = 0; treeHoles = []; wormPopProgress = 0;
+        stampHitTime = -10; stampX = 210; stampTargetX = 210; deskShake = 0;
+        bossExpr = "normal"; bossExprUntil = 0; bossCallText = ""; bossCallUntil = 0;
+        bossPopTime = -10; badStampMarks = [];
 
         songStartTime = audioCtx.currentTime + 0.18;
         nextScheduleStep = 0;
-        buildChart();
+        if (stageId === 1) { buildStage1Chart(); playPlayerPeckSound("perfect"); }
+        else { buildStage2Chart(); playStampSound("perfect", false); }
 
-        gameState = "playing";
-        titleOverlay.style.display = "none";
-        resultOverlay.style.display = "none";
-        backBtn.style.display = "block";
-
-        playPlayerPeckSound("perfect"); // スタートの手応え音
+        screenMode = "playing";
+        showOverlay("playing");
         runScheduler();
         schedulerTimer = setInterval(runScheduler, 25);
       }
 
       function showResult() {
         stopGameCleanly();
-        gameState = "result";
-        backBtn.style.display = "none";
+        screenMode = "result";
 
-        const maxScore = playerNotes.length * 100;
-        const clampedScore = Math.max(0, rawScore);
-        const rate = Math.round((clampedScore / maxScore) * 100);
+        const maxScore = Math.max(1, playerNotes.length * 100);
+        const rate = Math.round((Math.max(0, rawScore) / maxScore) * 100);
         const isAllPerfect = (perfectCount === playerNotes.length && extraMissCount === 0);
 
+        let rankKey = "try";
+        if (isAllPerfect) rankKey = "perfect";
+        else if (rate >= 85) rankKey = "high";
+        else if (rate >= 60) rankKey = "ok";
+
+        const justUnlockedStage2 = (activeStage === 1 && rate >= 60 && !saveData.stage2Unlocked);
+        if (justUnlockedStage2) saveData.stage2Unlocked = true;
+
+        const stSave = saveData.stages[activeStage];
+        if (rate > stSave.bestRate) stSave.bestRate = rate;
+        if (RANK_ORDER[rankKey] > RANK_ORDER[stSave.bestRank]) stSave.bestRank = rankKey;
+        writeSave();
+
+        document.getElementById("res-stage-label").textContent =
+          activeStage === 1 ? "STAGE 1：コンコン！キツツキ・リズム" : "STAGE 2：ポンポン！ハンコおし";
         const rankText = document.getElementById("rank-text");
         const rankComment = document.getElementById("rank-comment");
-        rankText.className = "rank-title";
+        rankText.className = "rank-title rank-" + rankKey;
+        rankText.textContent = RANK_LABEL[rankKey];
 
-        if (isAllPerfect) {
-          rankText.textContent = "パーフェクト!!";
-          rankText.classList.add("rank-perfect");
-          rankComment.textContent = "でんせつの キツツキ・マスターだ！";
-        } else if (rate >= 85) {
-          rankText.textContent = "ハイレベル！";
-          rankText.classList.add("rank-high");
-          rankComment.textContent = "すばらしい リズムかん！お師匠さんもニッコリ！";
-        } else if (rate >= 60) {
-          rankText.textContent = "平凡";
-          rankText.classList.add("rank-ok");
-          rankComment.textContent = "まずまずの コンコン！つぎはハイレベルをめざそう！";
-        } else {
-          rankText.textContent = "やりなおし";
-          rankText.classList.add("rank-try");
-          rankComment.textContent = "お師匠さんの音を よく聞いてチャレンジしよう！";
-        }
+        const comments = activeStage === 1
+          ? { perfect: "でんせつの キツツキ・マスターだ！", high: "すばらしい リズムかん！お師匠さんもニッコリ！", ok: "まずまずの コンコン！つぎはハイレベルをめざそう！", try: "お師匠さんの音を よく聞いてチャレンジしよう！" }
+          : { perfect: "でんせつの ハンコ職人！ネコかちょうも大感動！", high: "バツグンの仕事さばき！3連押しもバッチリ！", ok: "ていねいなお仕事！つぎはハイレベルをめざそう！", try: "「ピッ！ピッ！」の合図に気をつけてもういちど！" };
+        rankComment.textContent = comments[rankKey];
 
+        unlockBanner.style.display = justUnlockedStage2 ? "block" : "none";
+        playNewStageBtn.style.display = justUnlockedStage2 ? "block" : "none";
         document.getElementById("res-rate").textContent = rate + "%";
         document.getElementById("res-combo").textContent = String(maxCombo);
         document.getElementById("res-perfect").textContent = String(perfectCount);
         document.getElementById("res-good").textContent = String(goodCount);
         document.getElementById("res-miss").textContent = String(missCount);
         document.getElementById("res-extra").textContent = String(extraMissCount);
-
-        resultOverlay.style.display = "flex";
+        showOverlay("result");
       }
 
-      function returnToTitle() {
-        stopGameCleanly();
-        gameState = "title";
-        backBtn.style.display = "none";
-        resultOverlay.style.display = "none";
-        titleOverlay.style.display = "flex";
-      }
-
-      // ボタンイベント
-      startBtn.addEventListener("click", startGame);
-      retryBtn.addEventListener("click", startGame);
-      toTitleBtn.addEventListener("click", returnToTitle);
-      backBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        returnToTitle();
-      });
-
-      // バックグラウンド復帰時に音声が止まっていたら再開を試みる
-      document.addEventListener("visibilitychange", () => {
-        if (!document.hidden && audioCtx && audioCtx.state === "suspended" && gameState === "playing") {
-          audioCtx.resume();
+      goMenuBtn.addEventListener("click", () => { ensureAudio(); playUISound("ok"); openMenu(); });
+      menuToTitleBtn.addEventListener("click", () => { ensureAudio(); playUISound("ok"); openTitle(); });
+      stage1Card.addEventListener("click", () => startStage(1));
+      stage2Card.addEventListener("click", () => {
+        ensureAudio();
+        if (saveData.stage2Unlocked) { startStage(2); }
+        else {
+          playUISound("lock");
+          stage2Card.classList.remove("shake");
+          void stage2Card.offsetWidth;
+          stage2Card.classList.add("shake");
         }
       });
+      resetSaveBtn.addEventListener("click", () => {
+        if (window.confirm("クリアきろくや解放状態をリセットしてもよろしいですか？")) {
+          const keepOffset = saveData.offsetMs;
+          saveData = createDefaultSave();
+          saveData.offsetMs = keepOffset;
+          writeSave();
+          refreshMenuUI();
+        }
+      });
+      retryBtn.addEventListener("click", () => startStage(activeStage));
+      resToMenuBtn.addEventListener("click", () => { ensureAudio(); playUISound("ok"); openMenu(); });
+      playNewStageBtn.addEventListener("click", () => startStage(2));
+      backBtn.addEventListener("click", (e) => { e.stopPropagation(); openMenu(); });
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && audioCtx && audioCtx.state === "suspended" && screenMode === "playing") audioCtx.resume();
+      });
 
-      // ==========================================
-      // エフェクト生成
-      // ==========================================
-      function spawnWoodChips(x, y, isGold) {
-        const count = isGold ? 12 : 7;
+      function spawnParticles(x, y, mode) {
+        const count = mode === "gold" ? 13 : (mode === "red" ? 10 : 7);
         for (let i = 0; i < count; i++) {
-          if (particles.length > 90) particles.shift();
-          const angle = -Math.PI * 0.4 + Math.random() * Math.PI * 0.8;
-          const speed = 2.5 + Math.random() * 4.5;
+          if (particles.length > 95) particles.shift();
+          const angle = mode === "wood" ? (-Math.PI * 0.4 + Math.random() * Math.PI * 0.8) : (Math.random() * Math.PI * 2);
+          const speed = 2.4 + Math.random() * 4.6;
+          let color = "#d7a86e";
+          if (mode === "gold") color = Math.random() > 0.4 ? "#ffd54f" : "#fff176";
+          else if (mode === "red") color = Math.random() > 0.45 ? "#ff5252" : "#ff8a80";
+          else if (mode === "wood") color = Math.random() > 0.5 ? "#d7a86e" : "#8d5524";
           particles.push({
-            x, y,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed - 2.5,
-            size: isGold ? (5 + Math.random() * 5) : (4 + Math.random() * 4),
-            color: isGold
-              ? (Math.random() > 0.4 ? "#ffd54f" : "#fff176")
-              : (Math.random() > 0.5 ? "#d7a86e" : "#8d5524"),
-            star: isGold,
-            life: 1.0,
-            decay: 0.03 + Math.random() * 0.025,
-            rot: Math.random() * Math.PI * 2,
-            vRot: (Math.random() - 0.5) * 0.3
+            x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - (mode === "wood" ? 2.5 : 1.8),
+            size: mode === "gold" ? (5 + Math.random() * 5) : (4 + Math.random() * 4),
+            color, star: mode === "gold", life: 1.0, decay: 0.032 + Math.random() * 0.024,
+            rot: Math.random() * Math.PI * 2, vRot: (Math.random() - 0.5) * 0.3
           });
         }
       }
 
-      function spawnFloatingText(text, x, y, color) {
-        floatingTexts.push({
-          text, x, y, color,
-          life: 1.0,
-          vy: -1.4
-        });
-      }
-
+      function spawnFloatingText(text, x, y, color) { floatingTexts.push({ text, x, y, color, life: 1.0, vy: -1.45 }); }
       function addTreeHole(y) {
-        treeHoles.push({
-          y: y + (Math.random() - 0.5) * 14,
-          r: 4 + Math.random() * 3
-        });
+        treeHoles.push({ y: y + (Math.random() - 0.5) * 14, r: 4 + Math.random() * 3 });
         if (treeHoles.length > 18) treeHoles.shift();
       }
+      function getSlotX(docType, slotIdx) { return docType === "triple" ? (130 + slotIdx * 80) : 210; }
 
-      // ==========================================
-      // タップ判定（pointerdown一本化で二重発火防止）
-      // ==========================================
       function handleGameTap(e) {
-        if (gameState !== "playing" || !audioCtx) return;
+        if (screenMode !== "playing" || !audioCtx) return;
         if (e.target.closest("button, input")) return;
         e.preventDefault();
 
         const rawNow = audioCtx.currentTime;
-        // 35ms以内のチャタリング・意図しない重複を除去
         if (rawNow - lastTapRawTime < 0.035) return;
         lastTapRawTime = rawNow;
 
-        const tapTime = rawNow - (offsetMs / 1000);
-        playerPeckTime = rawNow;
+        const tapTime = rawNow - (saveData.offsetMs / 1000);
+        const currentBeat = (tapTime - songStartTime) / secPerBeat;
+        const currentBar = Math.floor(currentBeat / 4);
 
-        // 仮想座標上のプレイヤーつつき位置（エフェクト用）
-        const peckX = 165;
-        const peckY = 475;
-
-        // 未処理のノートから最も近いものを探す
-        let closest = null;
-        let minAbsDiff = Infinity;
+        let closest = null, minAbsDiff = Infinity;
         for (let i = 0; i < playerNotes.length; i++) {
           const n = playerNotes[i];
           if (n.state !== "pending") continue;
           const absDiff = Math.abs(tapTime - n.time);
-          if (absDiff < minAbsDiff) {
-            minAbsDiff = absDiff;
-            closest = n;
-          }
+          if (absDiff < minAbsDiff) { minAbsDiff = absDiff; closest = n; }
         }
 
-        if (closest && minAbsDiff <= PERFECT_WINDOW) {
-          closest.state = "perfect";
-          perfectCount++;
-          rawScore += 100;
-          combo++;
-          if (combo > maxCombo) maxCombo = combo;
-          treeShake = 9;
-          playerExpr = "happy";
-          playerExprUntil = rawNow + 0.35;
-          playPlayerPeckSound("perfect");
-          spawnWoodChips(peckX, peckY, true);
-          addTreeHole(peckY);
-          spawnFloatingText("ピッタリ！", 230, 415, "#ff8f00");
-        } else if (closest && minAbsDiff <= GOOD_WINDOW) {
-          closest.state = "good";
-          goodCount++;
-          rawScore += 70;
-          combo++;
-          if (combo > maxCombo) maxCombo = combo;
-          treeShake = 6;
-          playerExpr = "happy";
-          playerExprUntil = rawNow + 0.25;
-          playPlayerPeckSound("good");
-          spawnWoodChips(peckX, peckY, false);
-          addTreeHole(peckY);
-          spawnFloatingText("おしい！", 230, 415, "#2e7d32");
-        } else {
-          // 判定外タップ：プレイヤーのターン周辺なら空振りミス
-          const currentBeat = (tapTime - songStartTime) / SEC_PER_BEAT;
-          const currentBar = Math.floor(currentBeat / 4);
-          const isPlayerTurnZone =
-            (currentBar >= 3 && currentBar <= TOTAL_BARS - 2 && currentBar % 2 === 1) ||
-            (closest && Math.abs(tapTime - closest.time) < 0.45);
-
-          if (isPlayerTurnZone) {
-            extraMissCount++;
-            rawScore -= 20;
-            combo = 0;
-            playerExpr = "miss";
-            playerExprUntil = rawNow + 0.35;
-            playPlayerPeckSound("miss");
-            spawnFloatingText("スカッ！", 235, 420, "#d32f2f");
+        if (activeStage === 1) {
+          playerPeckTime = rawNow;
+          if (closest && minAbsDiff <= GOOD_WINDOW) {
+            const isPerf = minAbsDiff <= PERFECT_WINDOW;
+            closest.state = isPerf ? "perfect" : "good";
+            if (isPerf) { perfectCount++; rawScore += 100; } else { goodCount++; rawScore += 70; }
+            combo++; if (combo > maxCombo) maxCombo = combo;
+            treeShake = isPerf ? 9 : 6;
+            playerExpr = "happy"; playerExprUntil = rawNow + (isPerf ? 0.35 : 0.25);
+            playPlayerPeckSound(closest.state);
+            spawnParticles(165, 475, isPerf ? "gold" : "wood");
+            addTreeHole(475);
+            spawnFloatingText(isPerf ? "ピッタリ！" : "おしい！", 230, 415, isPerf ? "#ff8f00" : "#2e7d32");
           } else {
-            // 師匠のターン中などはペナルティなしで優しくお知らせ
-            playPlayerPeckSound("soft");
-            if (currentBar >= 2 && currentBar < TOTAL_BARS - 1) {
-              spawnFloatingText("まだだよ！", 235, 420, "#5c6bc0");
+            const isPlayerTurnZone = (currentBar >= 3 && currentBar <= totalBars - 2 && currentBar % 2 === 1) || (closest && Math.abs(tapTime - closest.time) < 0.45);
+            if (isPlayerTurnZone) {
+              extraMissCount++; rawScore -= 20; combo = 0;
+              playerExpr = "miss"; playerExprUntil = rawNow + 0.35;
+              playPlayerPeckSound("miss");
+              spawnFloatingText("スカッ！", 235, 420, "#d32f2f");
+            } else {
+              playPlayerPeckSound("soft");
+              if (currentBar >= 2 && currentBar < totalBars - 1) spawnFloatingText("まだだよ！", 235, 420, "#5c6bc0");
+            }
+          }
+        } else {
+          stampHitTime = rawNow;
+          if (closest && minAbsDiff <= GOOD_WINDOW) {
+            const isPerf = minAbsDiff <= PERFECT_WINDOW;
+            closest.state = isPerf ? "perfect" : "good";
+            if (isPerf) { perfectCount++; rawScore += 100; } else { goodCount++; rawScore += 70; }
+            combo++; if (combo > maxCombo) maxCombo = combo;
+
+            const doc = stampDocs.find((d) => d.id === closest.docId);
+            const sx = doc ? getSlotX(doc.type, closest.slotIdx) : 210;
+            stampX = sx; stampTargetX = sx;
+            if (doc) {
+              doc.stamps[closest.slotIdx] = closest.state;
+              if (doc.type === "single" || closest.slotIdx === 2) {
+                doc.exitStartTime = Math.min(doc.lastHitTime + 0.28, Math.max(doc.lastHitTime + 0.14, rawNow + 0.13));
+              }
+            }
+            deskShake = closest.isTripleLast ? 10 : (isPerf ? 7 : 5);
+            playStampSound(closest.state, closest.isTripleLast);
+            spawnParticles(sx, 455, (isPerf || closest.isTripleLast) ? "gold" : "red");
+            if (closest.isTripleLast) {
+              bossExpr = "happy"; bossExprUntil = rawNow + 0.65;
+              bossCallText = isPerf ? "カンペキ!!" : "ナイス3れん！";
+              bossCallUntil = rawNow + 0.60;
+              spawnFloatingText("3れんバッチリ！", 210, 355, "#e65100");
+            } else {
+              spawnFloatingText(isPerf ? "ピッタリ！" : "おしい！", sx, 365, isPerf ? "#ff6f00" : "#2e7d32");
+            }
+          } else {
+            if (currentBar >= 2 && currentBar < totalBars - 1) {
+              extraMissCount++; rawScore -= 20; combo = 0; deskShake = 4;
+              bossExpr = "miss"; bossExprUntil = rawNow + 0.45;
+              playStampSound("miss", false);
+              badStampMarks.push({ x: stampX + (Math.random() - 0.5) * 24, y: 460 + (Math.random() - 0.5) * 20, life: 1.0 });
+              spawnFloatingText("ズレた！", stampX, 370, "#d32f2f");
+            } else {
+              playStampSound("soft", false);
             }
           }
         }
       }
-
       canvas.addEventListener("pointerdown", handleGameTap, { passive: false });
 
-      // ==========================================
-      // 描画ユーティリティ（可愛いベクターイラスト）
-      // ==========================================
       function drawStar(x, y, r, color) {
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.beginPath();
+        ctx.save(); ctx.translate(x, y); ctx.beginPath();
         for (let i = 0; i < 5; i++) {
-          const a1 = (i * 2 * Math.PI) / 5 - Math.PI / 2;
-          const a2 = a1 + Math.PI / 5;
+          const a1 = (i * 2 * Math.PI) / 5 - Math.PI / 2, a2 = a1 + Math.PI / 5;
           if (i === 0) ctx.moveTo(Math.cos(a1) * r, Math.sin(a1) * r);
           else ctx.lineTo(Math.cos(a1) * r, Math.sin(a1) * r);
           ctx.lineTo(Math.cos(a2) * (r * 0.45), Math.sin(a2) * (r * 0.45));
         }
-        ctx.closePath();
-        ctx.fillStyle = color;
-        ctx.fill();
-        ctx.restore();
+        ctx.closePath(); ctx.fillStyle = color; ctx.fill(); ctx.restore();
       }
 
-      // キツツキ描画関数
       function drawWoodpecker(x, y, opts) {
-        const {
-          scale = 1,
-          isMaster = false,
-          bob = 0,
-          peckOffset = 0, // -1(振りかぶり) 〜 +1(ヒット)
-          expr = "normal"
-        } = opts;
+        const { scale = 1, isMaster = false, bob = 0, peckOffset = 0, expr = "normal" } = opts;
+        ctx.save(); ctx.translate(x, y + bob); ctx.scale(scale, scale);
+        ctx.translate(20, 28); ctx.rotate(-peckOffset * 0.42); ctx.translate(-20, -28);
 
-        ctx.save();
-        // 木の幹(左)に向かってつつく回転・移動
-        ctx.translate(x, y + bob);
-        ctx.scale(scale, scale);
+        ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 4; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(-10, 26); ctx.lineTo(-26, 22); ctx.moveTo(-10, 32); ctx.lineTo(-26, 30); ctx.stroke();
 
-        // つつきモーション（足元を軸に前に傾く）
-        const tilt = -peckOffset * 0.42;
-        ctx.translate(20, 28);
-        ctx.rotate(tilt);
-        ctx.translate(-20, -28);
-
-        // 足（木の幹につかまる）
-        ctx.strokeStyle = "#f59e0b";
-        ctx.lineWidth = 4;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(-10, 26); ctx.lineTo(-26, 22);
-        ctx.moveTo(-10, 32); ctx.lineTo(-26, 30);
-        ctx.stroke();
-
-        // しっぽ
         ctx.fillStyle = isMaster ? "#2c3e50" : "#37474f";
-        ctx.beginPath();
-        ctx.moveTo(26, 20);
-        ctx.lineTo(54, 48);
-        ctx.lineTo(36, 54);
-        ctx.lineTo(14, 28);
-        ctx.closePath();
-        ctx.fill();
+        ctx.beginPath(); ctx.moveTo(26, 20); ctx.lineTo(54, 48); ctx.lineTo(36, 54); ctx.lineTo(14, 28); ctx.closePath(); ctx.fill();
 
-        // 体（お腹は白、背中は濃紺/黒）
         ctx.fillStyle = isMaster ? "#34495e" : "#455a64";
-        ctx.beginPath();
-        ctx.ellipse(8, 12, 28, 34, -0.25, 0, Math.PI * 2);
-        ctx.fill();
-
-        // 白いお腹
+        ctx.beginPath(); ctx.ellipse(8, 12, 28, 34, -0.25, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = "#fffdf7";
-        ctx.beginPath();
-        ctx.ellipse(-4, 14, 17, 25, -0.15, 0, Math.PI * 2);
-        ctx.fill();
-
-        // 羽の模様
+        ctx.beginPath(); ctx.ellipse(-4, 14, 17, 25, -0.15, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = isMaster ? "#22313f" : "#2f3e46";
-        ctx.beginPath();
-        ctx.ellipse(16, 16, 13, 21, -0.3, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.ellipse(16, 16, 13, 21, -0.3, 0, Math.PI * 2); ctx.fill();
 
-        // 頭
-        ctx.fillStyle = "#fffdf7";
-        ctx.beginPath();
-        ctx.arc(0, -22, 22, 0, Math.PI * 2);
-        ctx.fill();
-
-        // 頭の黒い模様（後ろ側）
+        ctx.fillStyle = "#fffdf7"; ctx.beginPath(); ctx.arc(0, -22, 22, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = isMaster ? "#2c3e50" : "#37474f";
-        ctx.beginPath();
-        ctx.arc(3, -22, 22, -Math.PI * 0.65, Math.PI * 0.45);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(3, -22, 22, -Math.PI * 0.65, Math.PI * 0.45); ctx.fill();
 
-        // 赤いトサカ（キツツキのチャームポイント！）
         ctx.fillStyle = isMaster ? "#c62828" : "#ff5252";
-        ctx.beginPath();
-        ctx.moveTo(-6, -42);
-        ctx.quadraticCurveTo(10, -64, 26, -40);
-        ctx.quadraticCurveTo(14, -44, 6, -38);
-        ctx.closePath();
-        ctx.fill();
+        ctx.beginPath(); ctx.moveTo(-6, -42); ctx.quadraticCurveTo(10, -64, 26, -40); ctx.quadraticCurveTo(14, -44, 6, -38); ctx.closePath(); ctx.fill();
 
-        // クチバシ（左向き・木の方へ）
-        ctx.fillStyle = isMaster ? "#ffb300" : "#ffca28";
-        ctx.strokeStyle = "#8d5524";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(-18, -28);
-        ctx.lineTo(-50, -21);
-        ctx.lineTo(-18, -14);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+        ctx.fillStyle = isMaster ? "#ffb300" : "#ffca28"; ctx.strokeStyle = "#8d5524"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-18, -28); ctx.lineTo(-50, -21); ctx.lineTo(-18, -14); ctx.closePath(); ctx.fill(); ctx.stroke();
 
-        // ほっぺ（ピンク）
-        ctx.fillStyle = "rgba(255, 138, 128, 0.55)";
-        ctx.beginPath();
-        ctx.ellipse(-6, -13, 5.5, 3.5, 0, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillStyle = "rgba(255, 138, 128, 0.55)"; ctx.beginPath(); ctx.ellipse(-6, -13, 5.5, 3.5, 0, 0, Math.PI * 2); ctx.fill();
 
-        // 目・表情
-        ctx.strokeStyle = "#222";
-        ctx.fillStyle = "#222";
-        ctx.lineWidth = 2.8;
+        ctx.strokeStyle = "#222"; ctx.fillStyle = "#222"; ctx.lineWidth = 2.8;
         if (expr === "happy") {
-          // ニコニコ目 (^ ^)
-          ctx.beginPath();
-          ctx.arc(-8, -23, 5, Math.PI * 1.1, Math.PI * 1.9);
-          ctx.stroke();
+          ctx.beginPath(); ctx.arc(-8, -23, 5, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
         } else if (expr === "miss") {
-          // いたた目 (> <)
-          ctx.beginPath();
-          ctx.moveTo(-13, -27); ctx.lineTo(-6, -23); ctx.lineTo(-13, -19);
-          ctx.stroke();
-          // 汗マーク
-          ctx.fillStyle = "#29b6f6";
-          ctx.beginPath();
-          ctx.arc(10, -30, 4, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.beginPath(); ctx.moveTo(-13, -27); ctx.lineTo(-6, -23); ctx.lineTo(-13, -19); ctx.stroke();
+          ctx.fillStyle = "#29b6f6"; ctx.beginPath(); ctx.arc(10, -30, 4, 0, Math.PI * 2); ctx.fill();
         } else {
-          // くりくり目
-          ctx.beginPath();
-          ctx.arc(-9, -24, 4.2, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = "#fff";
-          ctx.beginPath();
-          ctx.arc(-10.5, -25.5, 1.5, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.beginPath(); ctx.arc(-9, -24, 4.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(-10.5, -25.5, 1.5, 0, Math.PI * 2); ctx.fill();
         }
-
-        // お師匠さんだけの「立派な白まゆげ」と「赤いスカーフ」
         if (isMaster) {
-          ctx.strokeStyle = "#ffffff";
-          ctx.lineWidth = 4.5;
-          ctx.beginPath();
-          ctx.moveTo(-16, -32);
-          ctx.quadraticCurveTo(-8, -36, 0, -31);
-          ctx.stroke();
-
-          ctx.fillStyle = "#e53935";
-          ctx.beginPath();
-          ctx.ellipse(2, -1, 18, 6, -0.15, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 4.5;
+          ctx.beginPath(); ctx.moveTo(-16, -32); ctx.quadraticCurveTo(-8, -36, 0, -31); ctx.stroke();
+          ctx.fillStyle = "#e53935"; ctx.beginPath(); ctx.ellipse(2, -1, 18, 6, -0.15, 0, Math.PI * 2); ctx.fill();
         }
-
         ctx.restore();
       }
 
-      // 可愛いイモムシくん（フィニッシュのお祝いキャラ）
       function drawCelebrationWorm(x, y, progress) {
         if (progress <= 0) return;
-        ctx.save();
-        ctx.translate(x, y);
+        ctx.save(); ctx.translate(x, y);
         const popX = progress * 34;
-        // 木の穴
-        ctx.fillStyle = "#3e220f";
-        ctx.beginPath();
-        ctx.ellipse(0, 0, 12, 16, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // イモムシ体
+        ctx.fillStyle = "#3e220f"; ctx.beginPath(); ctx.ellipse(0, 0, 12, 16, 0, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = "#8bc34a";
-        ctx.beginPath();
-        ctx.arc(popX * 0.45, 0, 11, 0, Math.PI * 2);
-        ctx.arc(popX, -4, 13, 0, Math.PI * 2);
-        ctx.fill();
-
-        // ニコニコ顔
-        ctx.fillStyle = "#222";
-        ctx.beginPath();
-        ctx.arc(popX + 4, -7, 2.2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = "#222";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(popX + 3, -2, 3.5, 0.1, Math.PI * 0.85);
-        ctx.stroke();
+        ctx.beginPath(); ctx.arc(popX * 0.45, 0, 11, 0, Math.PI * 2); ctx.arc(popX, -4, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#222"; ctx.beginPath(); ctx.arc(popX + 4, -7, 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#222"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(popX + 3, -2, 3.5, 0.1, Math.PI * 0.85); ctx.stroke();
         ctx.restore();
       }
 
-      // ==========================================
-      // メイン描画＆更新ループ
-      // ==========================================
+      function drawCatBoss(x, y, bob, expr, popAmt) {
+        ctx.save(); ctx.translate(x, y + bob - popAmt * 14);
+        const sc = 1 + popAmt * 0.12; ctx.scale(sc, sc);
+
+        ctx.fillStyle = "#37474f"; drawRoundedRect(-32, 18, 64, 34, 14); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(-10, 18); ctx.lineTo(10, 18); ctx.lineTo(0, 38); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#e53935"; ctx.beginPath(); ctx.moveTo(-4, 21); ctx.lineTo(4, 21); ctx.lineTo(6, 44); ctx.lineTo(0, 50); ctx.lineTo(-6, 44); ctx.closePath(); ctx.fill();
+
+        ctx.fillStyle = "#ffb74d"; ctx.strokeStyle = "#5d3a1a"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(-24, -12); ctx.lineTo(-28, -38); ctx.lineTo(-6, -24); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(24, -12); ctx.lineTo(28, -38); ctx.lineTo(6, -24); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = "#ffe082"; ctx.beginPath(); ctx.ellipse(0, -4, 30, 25, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = "#e65100"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(0, -28); ctx.lineTo(0, -18); ctx.moveTo(-7, -26); ctx.lineTo(-5, -18); ctx.moveTo(7, -26); ctx.lineTo(5, -18); ctx.stroke();
+
+        ctx.strokeStyle = "#3e2723"; ctx.lineWidth = 2.5; ctx.fillStyle = "rgba(255,255,255,0.65)";
+        ctx.beginPath(); ctx.arc(-11, -5, 8.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(11, -5, 8.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-2.5, -5); ctx.lineTo(2.5, -5); ctx.stroke();
+
+        ctx.fillStyle = "#222"; ctx.strokeStyle = "#222"; ctx.lineWidth = 2.4;
+        if (expr === "happy") {
+          ctx.beginPath(); ctx.arc(-11, -4, 4, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+          ctx.beginPath(); ctx.arc(11, -4, 4, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+        } else if (expr === "miss") {
+          ctx.beginPath(); ctx.moveTo(-14, -8); ctx.lineTo(-8, -2); ctx.moveTo(-8, -8); ctx.lineTo(-14, -2);
+          ctx.moveTo(8, -8); ctx.lineTo(14, -2); ctx.moveTo(14, -8); ctx.lineTo(8, -2); ctx.stroke();
+        } else {
+          const er = expr === "call" ? 3.6 : 3;
+          ctx.beginPath(); ctx.arc(-11, -5, er, 0, Math.PI * 2); ctx.arc(11, -5, er, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.strokeStyle = "#5d3a1a"; ctx.lineWidth = 2.2;
+        if (expr === "call") {
+          ctx.fillStyle = "#ef5350"; ctx.beginPath(); ctx.ellipse(0, 9, 6, 6.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.moveTo(-6, 7); ctx.quadraticCurveTo(-3, 11, 0, 7); ctx.quadraticCurveTo(3, 11, 6, 7); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawStampMark(x, y, label, isGold) {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(-0.08);
+        ctx.strokeStyle = "#d50000"; ctx.fillStyle = isGold ? "rgba(255, 235, 59, 0.25)" : "rgba(213, 0, 0, 0.08)";
+        ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, 0, 19, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = "#d50000"; ctx.font = "900 22px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(label, 0, 1); ctx.restore();
+      }
+
+      function drawDocument(doc, docX, now) {
+        ctx.save(); ctx.translate(docX, 465);
+        const isTriple = doc.type === "triple", w = isTriple ? 286 : 196, h = 166;
+
+        ctx.fillStyle = "rgba(60, 35, 15, 0.22)"; drawRoundedRect(-w / 2 + 6, -h / 2 + 8, w, h, 12); ctx.fill();
+        ctx.fillStyle = isTriple ? "#fff0f5" : "#ffffff";
+        ctx.strokeStyle = isTriple ? "#e91e63" : "#78909c"; ctx.lineWidth = isTriple ? 4.5 : 3;
+        drawRoundedRect(-w / 2, -h / 2, w, h, 12); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = isTriple ? "#ff4081" : "#64b5f6";
+        drawRoundedRect(-w / 2 + 12, -h / 2 + 12, w - 24, 24, 6); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.font = "900 13px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(isTriple ? "★ 至急！ 3れんおし書類 ★" : "おしごと 書類", 0, -h / 2 + 24);
+
+        ctx.fillStyle = isTriple ? "#f8bbd0" : "#cfd8dc";
+        ctx.fillRect(-w / 2 + 18, -h / 2 + 46, w * 0.52, 6);
+        ctx.fillRect(-w / 2 + 18, -h / 2 + 58, w * 0.36, 5);
+
+        const slotCount = isTriple ? 3 : 1;
+        for (let s = 0; s < slotCount; s++) {
+          const sx = isTriple ? (-80 + s * 80) : 0;
+          const glow = isTriple && doc.cueTime2 && now >= doc.cueTime2 && now < doc.cueTime2 + 0.35;
+          ctx.save(); ctx.translate(sx, 22);
+          if (glow) { ctx.fillStyle = "rgba(255, 235, 59, 0.5)"; ctx.beginPath(); ctx.arc(0, 0, 31, 0, Math.PI * 2); ctx.fill(); }
+          ctx.setLineDash([5, 4]); ctx.strokeStyle = isTriple ? "#e91e63" : "#ef5350"; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+
+          const st = doc.stamps[s];
+          if (st === "perfect" || st === "good") {
+            drawStampMark(0, 0, isTriple ? (s === 2 ? "完" : String(s + 1)) : "済", st === "perfect");
+          } else {
+            ctx.fillStyle = "rgba(233, 30, 99, 0.35)"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillText(isTriple ? String(s + 1) : "印", 0, 1);
+          }
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      function drawStampTool(x, y, pressAmt, bob) {
+        ctx.save();
+        ctx.translate(x, y + pressAmt * 98 + (1 - pressAmt) * bob);
+        if (pressAmt > 0.65) {
+          ctx.strokeStyle = "rgba(255, 82, 82, " + ((pressAmt - 0.65) * 2.2) + ")";
+          ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(0, 62, 46 * pressAmt, 16 * pressAmt, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.fillStyle = "#d84315"; ctx.strokeStyle = "#5d1c09"; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(0, -34, 23, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "rgba(255, 255, 255, 0.35)"; ctx.beginPath(); ctx.arc(-7, -41, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ff7043";
+        ctx.beginPath(); ctx.moveTo(-12, -14); ctx.lineTo(12, -14); ctx.lineTo(18, 30); ctx.lineTo(-18, 30); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#8d5524"; drawRoundedRect(-30, 28, 60, 24, 8); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#d50000"; drawRoundedRect(-27, 48, 54, 11, 4); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawLobbyBackground(timestamp) {
+        const t = timestamp / 1000;
+        const bob = Math.sin((((t * (112 / 60)) % 1 + 1) % 1) * Math.PI) * -9;
+        const grad = ctx.createLinearGradient(0, 0, 0, cssHeight);
+        grad.addColorStop(0, "#5ec8ff"); grad.addColorStop(0.6, "#c2f2ff"); grad.addColorStop(1, "#b4ec92");
+        ctx.fillStyle = grad; ctx.fillRect(0, 0, cssWidth, cssHeight);
+
+        ctx.save(); ctx.fillStyle = "rgba(255, 255, 255, 0.55)"; ctx.font = "bold 32px sans-serif";
+        for (let i = 0; i < 6; i++) {
+          ctx.fillText(i % 2 === 0 ? "♪" : "♫", ((i * 95 + t * 28) % (cssWidth + 60)) - 30, cssHeight * (0.14 + (i % 3) * 0.25) + Math.sin(t * 2.5 + i) * 14);
+        }
+        ctx.restore();
+
+        const scale = Math.min(cssWidth / 420, cssHeight / 740);
+        ctx.save();
+        ctx.translate((cssWidth - 420 * scale) / 2, (cssHeight - 740 * scale) / 2);
+        ctx.scale(scale, scale);
+        drawWoodpecker(82, 620, { scale: 0.95, isMaster: false, bob, peckOffset: 0, expr: "happy" });
+        drawStampTool(338, 565, 0, bob);
+        ctx.restore();
+      }
+
       function loop(timestamp) {
         requestAnimationFrame(loop);
-
         cloudOffset = (timestamp * 0.012) % (cssWidth + 240);
-        titleAnimTime = timestamp / 1000;
+        if (screenMode === "title" || screenMode === "menu") { drawLobbyBackground(timestamp); return; }
 
-        let now = titleAnimTime;
-        let currentBeat = titleAnimTime * (BPM / 60);
-        let currentBar = -1;
+        const now = audioCtx ? audioCtx.currentTime : (timestamp / 1000);
+        const currentBeat = (screenMode === "playing" && audioCtx) ? (now - songStartTime) / secPerBeat : (timestamp / 1000) * (currentBpm / 60);
+        const currentBar = Math.floor(currentBeat / 4);
+        const beatBounce = Math.sin((((currentBeat % 1) + 1) % 1) * Math.PI) * -7;
 
-        if (gameState === "playing" && audioCtx) {
-          now = audioCtx.currentTime;
-          currentBeat = (now - songStartTime) / SEC_PER_BEAT;
-          currentBar = Math.floor(currentBeat / 4);
-
-          // 1. 師匠のヒット演出トリガー
-          for (let i = 0; i < masterHits.length; i++) {
-            const h = masterHits[i];
-            if (!h.triggered && now >= h.time) {
-              h.triggered = true;
-              masterPeckTime = h.time;
-              treeShake = 7;
-              spawnWoodChips(165, 290, false);
-              addTreeHole(290);
+        if (screenMode === "playing" && audioCtx) {
+          const judgeNow = now - (saveData.offsetMs / 1000);
+          if (activeStage === 1) {
+            for (let i = 0; i < masterHits.length; i++) {
+              const h = masterHits[i];
+              if (!h.triggered && now >= h.time) {
+                h.triggered = true; masterPeckTime = h.time; treeShake = 7;
+                spawnParticles(165, 290, "wood"); addTreeHole(290);
+              }
             }
-          }
-
-          // 2. 見逃し（Miss）チェック
-          const judgeNow = now - (offsetMs / 1000);
-          for (let i = 0; i < playerNotes.length; i++) {
-            const n = playerNotes[i];
-            if (n.state === "pending" && judgeNow > n.time + GOOD_WINDOW) {
-              n.state = "miss";
-              missCount++;
-              combo = 0;
-              playerExpr = "miss";
-              playerExprUntil = now + 0.35;
-              spawnFloatingText("ミス…", 235, 420, "#78909c");
-            }
-          }
-
-          // 3. フィニッシュ演出＆リザルト遷移
-          const finishBeat = (TOTAL_BARS - 1) * 4; // 88拍目
-          if (currentBeat >= finishBeat && !finishedTriggered) {
-            finishedTriggered = true;
-            playerExpr = "happy";
-            playerExprUntil = now + 4.0;
-            spawnWoodChips(165, 385, true);
-          }
-          if (finishedTriggered) {
-            wormPopProgress = Math.min(1, wormPopProgress + 0.06);
-          }
-          if (currentBeat >= finishBeat + 4.5) {
-            showResult();
-          }
-        }
-
-        // 木の揺れ減衰
-        treeShake *= 0.82;
-        if (treeShake < 0.2) treeShake = 0;
-
-        // ------------------------------------------
-        // 背景描画（画面全体）
-        // ------------------------------------------
-        const skyGrad = ctx.createLinearGradient(0, 0, 0, cssHeight);
-        skyGrad.addColorStop(0, "#64c8ff");
-        skyGrad.addColorStop(0.65, "#c5f2ff");
-        skyGrad.addColorStop(1, "#a7e888");
-        ctx.fillStyle = skyGrad;
-        ctx.fillRect(0, 0, cssWidth, cssHeight);
-
-        // ふわふわ雲
-        ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
-        const drawCloud = (cx, cy, s) => {
-          ctx.beginPath();
-          ctx.arc(cx, cy, 24 * s, 0, Math.PI * 2);
-          ctx.arc(cx + 22 * s, cy - 8 * s, 28 * s, 0, Math.PI * 2);
-          ctx.arc(cx + 48 * s, cy, 22 * s, 0, Math.PI * 2);
-          ctx.fill();
-        };
-        drawCloud(((cloudOffset) % (cssWidth + 180)) - 90, cssHeight * 0.14, 1.0);
-        drawCloud(((cloudOffset * 0.7 + 200) % (cssWidth + 180)) - 90, cssHeight * 0.28, 0.75);
-
-        // リズムに合わせたビート位相（0〜1）
-        const beatFrac = ((currentBeat % 1) + 1) % 1;
-        const beatBounce = Math.sin(beatFrac * Math.PI) * -7;
-
-        // 遠くの森の丘（ビートに合わせてわずかに弾む）
-        ctx.fillStyle = "#76c86a";
-        ctx.beginPath();
-        ctx.ellipse(cssWidth * 0.25, cssHeight * 0.96 + beatBounce * 0.3, cssWidth * 0.5, cssHeight * 0.16, 0, 0, Math.PI * 2);
-        ctx.ellipse(cssWidth * 0.85, cssHeight * 0.98 + beatBounce * 0.3, cssWidth * 0.5, cssHeight * 0.18, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // ------------------------------------------
-        // 仮想ステージ座標（420x740）を中央スケーリング描画
-        // ------------------------------------------
-        const STAGE_W = 420;
-        const STAGE_H = 740;
-        const scale = Math.min(cssWidth / STAGE_W, cssHeight / STAGE_H);
-        const offsetX = (cssWidth - STAGE_W * scale) / 2;
-        const offsetY = (cssHeight - STAGE_H * scale) / 2;
-
-        ctx.save();
-        ctx.translate(offsetX, offsetY);
-        ctx.scale(scale, scale);
-
-        const shakeX = treeShake > 0 ? Math.sin(timestamp * 0.12) * treeShake : 0;
-
-        // 立派な木の幹（画面上下端まで突き抜けるように長めに描画）
-        const treeX = 48 + shakeX;
-        const treeW = 114;
-        const trunkGrad = ctx.createLinearGradient(treeX, 0, treeX + treeW, 0);
-        trunkGrad.addColorStop(0, "#6d4220");
-        trunkGrad.addColorStop(0.55, "#9c6234");
-        trunkGrad.addColorStop(1, "#7c4b25");
-        ctx.fillStyle = trunkGrad;
-        ctx.fillRect(treeX, -300, treeW, STAGE_H + 600);
-
-        // 木目のライン
-        ctx.strokeStyle = "rgba(74, 40, 16, 0.35)";
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(treeX + 28, -200); ctx.lineTo(treeX + 28, STAGE_H + 200);
-        ctx.moveTo(treeX + 68, -200); ctx.lineTo(treeX + 68, STAGE_H + 200);
-        ctx.moveTo(treeX + 94, -200); ctx.lineTo(treeX + 94, STAGE_H + 200);
-        ctx.stroke();
-
-        // 木の輪郭線
-        ctx.strokeStyle = "#4e2d13";
-        ctx.lineWidth = 5;
-        ctx.beginPath();
-        ctx.moveTo(treeX, -300); ctx.lineTo(treeX, STAGE_H + 300);
-        ctx.moveTo(treeX + treeW, -300); ctx.lineTo(treeX + treeW, STAGE_H + 300);
-        ctx.stroke();
-
-        // つついてできた小さなへこみ穴
-        ctx.fillStyle = "#4e2d13";
-        for (let i = 0; i < treeHoles.length; i++) {
-          const h = treeHoles[i];
-          ctx.beginPath();
-          ctx.ellipse(treeX + treeW - 2, h.y, h.r, h.r * 1.25, 0, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // 木のてっぺん側の茂み（葉っぱ）
-        const leafBob = beatBounce * 0.6;
-        ctx.fillStyle = "#388e3c";
-        ctx.beginPath();
-        ctx.arc(80 + shakeX * 0.5, 42 + leafBob, 78, 0, Math.PI * 2);
-        ctx.arc(165 + shakeX * 0.5, 18 + leafBob, 66, 0, Math.PI * 2);
-        ctx.arc(15 + shakeX * 0.5, 85 + leafBob, 58, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#66bb6a";
-        ctx.beginPath();
-        ctx.arc(92 + shakeX * 0.5, 24 + leafBob, 56, 0, Math.PI * 2);
-        ctx.arc(162 + shakeX * 0.5, 8 + leafBob, 42, 0, Math.PI * 2);
-        ctx.fill();
-
-        // フィニッシュ時のお祝いイモムシくん
-        drawCelebrationWorm(treeX + treeW - 4, 385, wormPopProgress);
-
-        // つつきモーション計算（0〜0.20秒の間で鋭く動く）
-        const calcPeck = (startTime) => {
-          const dt = now - startTime;
-          if (dt < 0 || dt > 0.20) return 0;
-          if (dt < 0.05) return dt / 0.05; // 素早くヒット！
-          return 1 - (dt - 0.05) / 0.15;  // 戻る
-        };
-
-        const masterPeck = calcPeck(masterPeckTime);
-        const playerPeck = calcPeck(playerPeckTime);
-        const activePlayerExpr = (now < playerExprUntil) ? playerExpr : "normal";
-
-        // ターンの強調スポット光
-        const isMasterTurn = gameState === "playing" && currentBar >= 2 && currentBar < TOTAL_BARS - 1 && currentBar % 2 === 0;
-        const isPlayerTurn = gameState === "playing" && currentBar >= 3 && currentBar < TOTAL_BARS - 1 && currentBar % 2 === 1;
-
-        if (isMasterTurn) {
-          ctx.fillStyle = "rgba(255, 245, 157, 0.32)";
-          ctx.beginPath();
-          ctx.arc(215, 290, 74, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (isPlayerTurn) {
-          ctx.fillStyle = "rgba(255, 204, 188, 0.38)";
-          ctx.beginPath();
-          ctx.arc(215, 480, 74, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // お師匠さんキツツキ（上）
-        drawWoodpecker(206, 298, {
-          scale: 1.05,
-          isMaster: true,
-          bob: beatBounce,
-          peckOffset: masterPeck,
-          expr: finishedTriggered ? "happy" : "normal"
-        });
-
-        // プレイヤーキツツキ（下）
-        drawWoodpecker(204, 485, {
-          scale: 0.92,
-          isMaster: false,
-          bob: beatBounce,
-          peckOffset: playerPeck,
-          expr: activePlayerExpr
-        });
-
-        // ------------------------------------------
-        // パーティクル（木くず＆星）
-        // ------------------------------------------
-        for (let i = particles.length - 1; i >= 0; i--) {
-          const p = particles[i];
-          p.x += p.vx;
-          p.y += p.vy;
-          p.vy += 0.25;
-          p.rot += p.vRot;
-          p.life -= p.decay;
-          if (p.life <= 0) {
-            particles.splice(i, 1);
-            continue;
-          }
-          ctx.save();
-          ctx.globalAlpha = p.life;
-          if (p.star) {
-            drawStar(p.x, p.y, p.size, p.color);
           } else {
-            ctx.translate(p.x, p.y);
-            ctx.rotate(p.rot);
-            ctx.fillStyle = p.color;
-            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.7);
-          }
-          ctx.restore();
-        }
-
-        // ------------------------------------------
-        // 判定テキスト（「ピッタリ！」など）
-        // ------------------------------------------
-        for (let i = floatingTexts.length - 1; i >= 0; i--) {
-          const ft = floatingTexts[i];
-          ft.y += ft.vy;
-          ft.life -= 0.032;
-          if (ft.life <= 0) {
-            floatingTexts.splice(i, 1);
-            continue;
-          }
-          ctx.save();
-          ctx.globalAlpha = Math.min(1, ft.life * 1.4);
-          ctx.font = "900 22px sans-serif";
-          ctx.textAlign = "center";
-          ctx.lineWidth = 5;
-          ctx.strokeStyle = "#fff";
-          ctx.strokeText(ft.text, ft.x, ft.y);
-          ctx.fillStyle = ft.color;
-          ctx.fillText(ft.text, ft.x, ft.y);
-          ctx.restore();
-        }
-
-        // ------------------------------------------
-        // プレイ中HUD（看板・音符インジケーター・進捗）
-        // ------------------------------------------
-        if (gameState === "playing") {
-          // 1. ターン看板
-          let bannerText = "リズムに のって！";
-          let bannerBg = "#fff8e1";
-          let bannerBorder = "#8d6e63";
-          let bannerColor = "#5d4037";
-
-          if (currentBar === 1) {
-            const cNum = Math.floor(currentBeat - 4) + 1;
-            const labels = ["1...", "2...", "3...", "ハイ！"];
-            bannerText = labels[Math.max(0, Math.min(3, cNum - 1))];
-            bannerBg = "#fff3e0";
-            bannerBorder = "#ef6c00";
-            bannerColor = "#e65100";
-          } else if (isMasterTurn) {
-            bannerText = "おてほん きいてね！";
-            bannerBg = "#fff9c4";
-            bannerBorder = "#f9a825";
-            bannerColor = "#795548";
-          } else if (isPlayerTurn) {
-            bannerText = "きみの ばん！ タップ！";
-            bannerBg = "#ffccbc";
-            bannerBorder = "#d84315";
-            bannerColor = "#bf360c";
-          } else if (finishedTriggered) {
-            bannerText = "おしまい！ ありがとう！";
-            bannerBg = "#e8f5e9";
-            bannerBorder = "#2e7d32";
-            bannerColor = "#1b5e20";
-          }
-
-          // 看板ボックス描画
-          ctx.save();
-          ctx.fillStyle = bannerBg;
-          ctx.strokeStyle = bannerBorder;
-          ctx.lineWidth = 4;
-          const bx = 70, by = 82, bw = 280, bh = 46, br = 22;
-          ctx.beginPath();
-          ctx.roundRect(bx, by, bw, bh, br);
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.fillStyle = bannerColor;
-          ctx.font = "900 20px sans-serif";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(bannerText, bx + bw / 2, by + bh / 2 + 1);
-          ctx.restore();
-
-          // 2. 現在フレーズの視覚的音符ガイド（師匠が叩くと出現、プレイヤーが叩くと色づく）
-          if (currentBar >= 2 && currentBar < TOTAL_BARS - 1) {
-            const pIdx = Math.floor((currentBar - 2) / 2);
-            const phrase = PHRASES[pIdx];
-            if (phrase) {
-              const count = phrase.beats.length;
-              const spacing = 36;
-              const startX = 210 - ((count - 1) * spacing) / 2;
-              const ny = 156;
-
-              for (let k = 0; k < count; k++) {
-                const mHit = masterHits.find(h => h.phraseIdx === pIdx && h.noteIdx === k);
-                const pNote = playerNotes.find(n => n.phraseIdx === pIdx && n.noteIdx === k);
-                const appeared = mHit && mHit.triggered;
-
-                ctx.save();
-                ctx.translate(startX + k * spacing, ny);
-
-                // 土台丸
-                ctx.beginPath();
-                ctx.arc(0, 0, 14, 0, Math.PI * 2);
-                if (!appeared) {
-                  ctx.fillStyle = "rgba(255,255,255,0.45)";
-                  ctx.fill();
-                } else if (pNote && pNote.state === "perfect") {
-                  ctx.fillStyle = "#ffca28";
-                  ctx.fill();
-                  ctx.strokeStyle = "#e65100";
-                  ctx.lineWidth = 3;
-                  ctx.stroke();
-                  drawStar(0, 0, 9, "#fff");
-                } else if (pNote && pNote.state === "good") {
-                  ctx.fillStyle = "#66bb6a";
-                  ctx.fill();
-                  ctx.strokeStyle = "#2e7d32";
-                  ctx.lineWidth = 3;
-                  ctx.stroke();
-                } else if (pNote && pNote.state === "miss") {
-                  ctx.fillStyle = "#90a4ae";
-                  ctx.fill();
-                  ctx.strokeStyle = "#455a64";
-                  ctx.lineWidth = 2.5;
-                  ctx.stroke();
-                } else {
-                  // 師匠が鳴らした！
-                  ctx.fillStyle = "#ffffff";
-                  ctx.fill();
-                  ctx.strokeStyle = "#ef6c00";
-                  ctx.lineWidth = 3;
-                  ctx.stroke();
-                  ctx.fillStyle = "#ef6c00";
-                  ctx.font = "bold 16px sans-serif";
-                  ctx.textAlign = "center";
-                  ctx.textBaseline = "middle";
-                  ctx.fillText("♪", 0, 1);
+            for (let i = 0; i < stampCues.length; i++) {
+              const c = stampCues[i];
+              if (!c.triggered && now >= c.time) {
+                c.triggered = true;
+                if (c.kind === "triple1") {
+                  bossExpr = "call"; bossExprUntil = now + secPerBeat * 2.1;
+                  bossCallText = c.consecutive ? "もういっかい！ピッ！" : "ピッ！ (3れん！)";
+                  bossCallUntil = now + secPerBeat * 0.95; bossPopTime = now;
+                } else if (c.kind === "triple2") {
+                  bossExpr = "call"; bossExprUntil = now + secPerBeat * 1.1;
+                  bossCallText = "ピッ！ いくよっ！";
+                  bossCallUntil = now + secPerBeat * 0.95; bossPopTime = now;
                 }
-                ctx.restore();
               }
             }
           }
 
-          // 3. コンボ表示（2コンボ以上で表示）
-          if (combo >= 2) {
-            ctx.save();
-            ctx.font = "900 22px sans-serif";
-            ctx.textAlign = "right";
-            ctx.lineWidth = 5;
-            ctx.strokeStyle = "#fff";
-            const cText = combo + " コンボ！";
-            ctx.strokeText(cText, 396, 635);
-            ctx.fillStyle = "#ff6f00";
-            ctx.fillText(cText, 396, 635);
-            ctx.restore();
+          for (let i = 0; i < playerNotes.length; i++) {
+            const n = playerNotes[i];
+            if (n.state === "pending" && judgeNow > n.time + GOOD_WINDOW) {
+              n.state = "miss"; missCount++; combo = 0;
+              if (activeStage === 1) {
+                playerExpr = "miss"; playerExprUntil = now + 0.35;
+                spawnFloatingText("ミス…", 235, 420, "#78909c");
+              } else {
+                const doc = stampDocs.find((d) => d.id === n.docId);
+                if (doc) doc.stamps[n.slotIdx] = "miss";
+                bossExpr = "miss"; bossExprUntil = now + 0.45;
+                spawnFloatingText("ミス…", doc ? getSlotX(doc.type, n.slotIdx) : 210, 370, "#78909c");
+              }
+            }
           }
 
-          // 4. 画面下部の進行バー＆初回タップガイド
-          const progress = Math.max(0, Math.min(1, currentBeat / ((TOTAL_BARS - 1) * 4)));
-          ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
-          ctx.beginPath();
-          ctx.roundRect(45, 682, 330, 14, 7);
-          ctx.fill();
-          ctx.fillStyle = "#ff7043";
-          ctx.beginPath();
-          ctx.roundRect(45, 682, Math.max(14, 330 * progress), 14, 7);
-          ctx.fill();
-
-          if (currentBar <= 5) {
-            ctx.fillStyle = "rgba(74, 42, 18, 0.8)";
-            ctx.font = "bold 14px sans-serif";
-            ctx.textAlign = "center";
-            ctx.fillText("画面のどこをタップしてもOK！", 210, 662);
+          if (activeStage === 2) {
+            const nextNote = playerNotes.find((n) => n.state === "pending");
+            if (nextNote) {
+              const doc = stampDocs.find((d) => d.id === nextNote.docId);
+              stampTargetX = (doc && now >= doc.enterTime - 0.1) ? getSlotX(doc.type, nextNote.slotIdx) : 210;
+            } else { stampTargetX = 210; }
+            stampX += (stampTargetX - stampX) * 0.35;
           }
+
+          const finishBeat = (totalBars - 1) * 4;
+          if (currentBeat >= finishBeat && !finishedTriggered) {
+            finishedTriggered = true;
+            if (activeStage === 1) { playerExpr = "happy"; playerExprUntil = now + 4.0; spawnParticles(165, 385, "gold"); }
+            else { bossExpr = "happy"; bossExprUntil = now + 4.0; bossCallText = "おつかれさま〜!!"; bossCallUntil = now + 4.0; spawnParticles(210, 400, "gold"); }
+          }
+          if (activeStage === 1 && finishedTriggered) wormPopProgress = Math.min(1, wormPopProgress + 0.06);
+          if (currentBeat >= finishBeat + 4.4) showResult();
         }
 
+        treeShake *= 0.82; if (treeShake < 0.2) treeShake = 0;
+        deskShake *= 0.82; if (deskShake < 0.2) deskShake = 0;
+
+        const scale = Math.min(cssWidth / 420, cssHeight / 740);
+        const offsetX = (cssWidth - 420 * scale) / 2, offsetY = (cssHeight - 740 * scale) / 2;
+        if (activeStage === 1) renderStage1(timestamp, now, currentBeat, currentBar, beatBounce, scale, offsetX, offsetY);
+        else renderStage2(timestamp, now, currentBeat, currentBar, beatBounce, scale, offsetX, offsetY);
+      }
+
+      function renderStage1(timestamp, now, currentBeat, currentBar, beatBounce, scale, offsetX, offsetY) {
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, cssHeight);
+        skyGrad.addColorStop(0, "#64c8ff"); skyGrad.addColorStop(0.65, "#c5f2ff"); skyGrad.addColorStop(1, "#a7e888");
+        ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, cssWidth, cssHeight);
+
+        ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+        const drawCloud = (cx, cy, s) => { ctx.beginPath(); ctx.arc(cx, cy, 24 * s, 0, Math.PI * 2); ctx.arc(cx + 22 * s, cy - 8 * s, 28 * s, 0, Math.PI * 2); ctx.arc(cx + 48 * s, cy, 22 * s, 0, Math.PI * 2); ctx.fill(); };
+        drawCloud(((cloudOffset) % (cssWidth + 180)) - 90, cssHeight * 0.14, 1.0);
+        drawCloud(((cloudOffset * 0.7 + 200) % (cssWidth + 180)) - 90, cssHeight * 0.28, 0.75);
+
+        ctx.fillStyle = "#76c86a"; ctx.beginPath();
+        ctx.ellipse(cssWidth * 0.25, cssHeight * 0.96 + beatBounce * 0.3, cssWidth * 0.5, cssHeight * 0.16, 0, 0, Math.PI * 2);
+        ctx.ellipse(cssWidth * 0.85, cssHeight * 0.98 + beatBounce * 0.3, cssWidth * 0.5, cssHeight * 0.18, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save(); ctx.translate(offsetX, offsetY); ctx.scale(scale, scale);
+        const shakeX = treeShake > 0 ? Math.sin(timestamp * 0.12) * treeShake : 0;
+        const treeX = 48 + shakeX, treeW = 114;
+        const trunkGrad = ctx.createLinearGradient(treeX, 0, treeX + treeW, 0);
+        trunkGrad.addColorStop(0, "#6d4220"); trunkGrad.addColorStop(0.55, "#9c6234"); trunkGrad.addColorStop(1, "#7c4b25");
+        ctx.fillStyle = trunkGrad; ctx.fillRect(treeX, -300, treeW, 1340);
+
+        ctx.strokeStyle = "rgba(74, 40, 16, 0.35)"; ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(treeX + 28, -200); ctx.lineTo(treeX + 28, 940);
+        ctx.moveTo(treeX + 68, -200); ctx.lineTo(treeX + 68, 940);
+        ctx.moveTo(treeX + 94, -200); ctx.lineTo(treeX + 94, 940); ctx.stroke();
+
+        ctx.strokeStyle = "#4e2d13"; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(treeX, -300); ctx.lineTo(treeX, 1040); ctx.moveTo(treeX + treeW, -300); ctx.lineTo(treeX + treeW, 1040); ctx.stroke();
+
+        ctx.fillStyle = "#4e2d13";
+        for (let i = 0; i < treeHoles.length; i++) {
+          const h = treeHoles[i]; ctx.beginPath(); ctx.ellipse(treeX + treeW - 2, h.y, h.r, h.r * 1.25, 0, 0, Math.PI * 2); ctx.fill();
+        }
+
+        const leafBob = beatBounce * 0.6;
+        ctx.fillStyle = "#388e3c"; ctx.beginPath();
+        ctx.arc(80 + shakeX * 0.5, 42 + leafBob, 78, 0, Math.PI * 2);
+        ctx.arc(165 + shakeX * 0.5, 18 + leafBob, 66, 0, Math.PI * 2);
+        ctx.arc(15 + shakeX * 0.5, 85 + leafBob, 58, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#66bb6a"; ctx.beginPath();
+        ctx.arc(92 + shakeX * 0.5, 24 + leafBob, 56, 0, Math.PI * 2);
+        ctx.arc(162 + shakeX * 0.5, 8 + leafBob, 42, 0, Math.PI * 2); ctx.fill();
+
+        drawCelebrationWorm(treeX + treeW - 4, 385, wormPopProgress);
+
+        const calcPeck = (st) => { const dt = now - st; if (dt < 0 || dt > 0.20) return 0; return dt < 0.05 ? dt / 0.05 : 1 - (dt - 0.05) / 0.15; };
+        const isMasterTurn = screenMode === "playing" && currentBar >= 2 && currentBar < totalBars - 1 && currentBar % 2 === 0;
+        const isPlayerTurn = screenMode === "playing" && currentBar >= 3 && currentBar < totalBars - 1 && currentBar % 2 === 1;
+
+        if (isMasterTurn) { ctx.fillStyle = "rgba(255, 245, 157, 0.34)"; ctx.beginPath(); ctx.arc(215, 290, 74, 0, Math.PI * 2); ctx.fill(); }
+        else if (isPlayerTurn) { ctx.fillStyle = "rgba(255, 204, 188, 0.40)"; ctx.beginPath(); ctx.arc(215, 480, 74, 0, Math.PI * 2); ctx.fill(); }
+
+        drawWoodpecker(206, 298, { scale: 1.05, isMaster: true, bob: beatBounce, peckOffset: calcPeck(masterPeckTime), expr: finishedTriggered ? "happy" : "normal" });
+        drawWoodpecker(204, 485, { scale: 0.92, isMaster: false, bob: beatBounce, peckOffset: calcPeck(playerPeckTime), expr: (now < playerExprUntil) ? playerExpr : "normal" });
+        drawParticlesAndTexts();
+
+        if (screenMode === "playing") {
+          let bt = "リズムに のって！", bg = "#fff8e1", bd = "#8d6e63", bc = "#5d4037";
+          if (currentBar === 1) { bt = ["1...", "2...", "3...", "ハイ！"][Math.max(0, Math.min(3, Math.floor(currentBeat - 4)))]; bg = "#fff3e0"; bd = "#ef6c00"; bc = "#e65100"; }
+          else if (isMasterTurn) { bt = "おてほん きいてね！"; bg = "#fff9c4"; bd = "#f9a825"; bc = "#795548"; }
+          else if (isPlayerTurn) { bt = "きみの ばん！ タップ！"; bg = "#ffccbc"; bd = "#d84315"; bc = "#bf360c"; }
+          else if (finishedTriggered) { bt = "おしまい！ ありがとう！"; bg = "#e8f5e9"; bd = "#2e7d32"; bc = "#1b5e20"; }
+          drawBanner(bt, bg, bd, bc);
+
+          if (currentBar >= 2 && currentBar < totalBars - 1) {
+            const pIdx = Math.floor((currentBar - 2) / 2), phrase = S1_PHRASES[pIdx];
+            if (phrase) {
+              const count = phrase.beats.length, startX = 210 - ((count - 1) * 36) / 2;
+              for (let k = 0; k < count; k++) {
+                const mHit = masterHits.find(h => h.phraseIdx === pIdx && h.noteIdx === k);
+                const pNote = playerNotes.find(n => n.phraseIdx === pIdx && n.noteIdx === k);
+                ctx.save(); ctx.translate(startX + k * 36, 156); ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2);
+                if (!mHit || !mHit.triggered) { ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.fill(); }
+                else if (pNote && pNote.state === "perfect") { ctx.fillStyle = "#ffca28"; ctx.fill(); ctx.strokeStyle = "#e65100"; ctx.lineWidth = 3; ctx.stroke(); drawStar(0, 0, 9, "#fff"); }
+                else if (pNote && pNote.state === "good") { ctx.fillStyle = "#66bb6a"; ctx.fill(); ctx.strokeStyle = "#2e7d32"; ctx.lineWidth = 3; ctx.stroke(); }
+                else if (pNote && pNote.state === "miss") { ctx.fillStyle = "#90a4ae"; ctx.fill(); ctx.strokeStyle = "#455a64"; ctx.lineWidth = 2.5; ctx.stroke(); }
+                else { ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.strokeStyle = "#ef6c00"; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = "#ef6c00"; ctx.font = "bold 16px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("♪", 0, 1); }
+                ctx.restore();
+              }
+            }
+          }
+          drawCommonBottomHUD(currentBeat, currentBar <= 5, "画面のどこをタップしてもOK！");
+        }
         ctx.restore();
       }
 
+      function renderStage2(timestamp, now, currentBeat, currentBar, beatBounce, scale, offsetX, offsetY) {
+        const wallGrad = ctx.createLinearGradient(0, 0, 0, cssHeight);
+        wallGrad.addColorStop(0, "#fff8e7"); wallGrad.addColorStop(0.55, "#ffeccf"); wallGrad.addColorStop(1, "#c78d56");
+        ctx.fillStyle = wallGrad; ctx.fillRect(0, 0, cssWidth, cssHeight);
+
+        ctx.save(); ctx.translate(offsetX, offsetY); ctx.scale(scale, scale);
+        const shakeY = deskShake > 0 ? Math.sin(timestamp * 0.14) * deskShake * 0.65 : 0;
+
+        ctx.fillStyle = "#b3e5fc"; ctx.strokeStyle = "#a1887f"; ctx.lineWidth = 6;
+        drawRoundedRect(255, 130, 135, 115, 10); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(322, 130); ctx.lineTo(322, 245); ctx.moveTo(255, 188); ctx.lineTo(390, 188); ctx.stroke();
+
+        ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#6d4c41"; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(210, 178, 28, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = "#3e2723"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(210, 178); ctx.lineTo(210, 160);
+        ctx.moveTo(210, 178); ctx.lineTo(210 + Math.sin(currentBeat * Math.PI) * 15, 178 + Math.cos(currentBeat * Math.PI) * 6); ctx.stroke();
+
+        ctx.fillStyle = "#b57642"; ctx.fillRect(-300, 345 + shakeY, 1020, 600);
+        ctx.fillStyle = "#8d5524"; ctx.fillRect(-300, 345 + shakeY, 1020, 10);
+
+        ctx.fillStyle = "#2e7d5b"; ctx.strokeStyle = "#1b5e40"; ctx.lineWidth = 4;
+        drawRoundedRect(22, 370 + shakeY, 376, 198, 16); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.14)"; ctx.lineWidth = 1.5;
+        for (let gx = 60; gx < 385; gx += 38) { ctx.beginPath(); ctx.moveTo(gx, 374 + shakeY); ctx.lineTo(gx, 564 + shakeY); ctx.stroke(); }
+        for (let gy = 408; gy < 560; gy += 38) { ctx.beginPath(); ctx.moveTo(26, gy + shakeY); ctx.lineTo(394, gy + shakeY); ctx.stroke(); }
+
+        const activeBossExpr = (now < bossExprUntil) ? bossExpr : "normal";
+        const popDt = now - bossPopTime;
+        const popAmt = (popDt >= 0 && popDt < 0.25) ? Math.sin((popDt / 0.25) * Math.PI) : 0;
+        drawCatBoss(84, 294, beatBounce * 0.75, activeBossExpr, popAmt);
+
+        if (now < bossCallUntil && bossCallText) {
+          ctx.save();
+          const isTC = activeBossExpr === "call";
+          ctx.fillStyle = isTC ? "#fff176" : "#ffffff"; ctx.strokeStyle = isTC ? "#d81b60" : "#5d3a1a"; ctx.lineWidth = 4;
+          drawRoundedRect(130, 232, 232, 50, 18); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(132, 266); ctx.lineTo(114, 274); ctx.lineTo(134, 252); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = isTC ? "#c2185b" : "#4a2a12"; ctx.font = "900 20px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText(bossCallText, 246, 258); ctx.restore();
+        }
+
+        for (let i = 0; i < stampDocs.length; i++) {
+          const doc = stampDocs[i], enterDur = 0.20, exitDur = 0.22;
+          if (now < doc.enterTime || now > doc.exitStartTime + exitDur) continue;
+          let docX = 210;
+          if (now < doc.enterTime + enterDur) {
+            const p = (now - doc.enterTime) / enterDur; docX = 560 + (210 - 560) * (1 - Math.pow(1 - p, 3));
+          } else if (now > doc.exitStartTime) {
+            const p = (now - doc.exitStartTime) / exitDur; docX = 210 + (-220 - 210) * (p * p);
+          }
+          drawDocument(doc, docX, now);
+        }
+
+        for (let i = badStampMarks.length - 1; i >= 0; i--) {
+          const b = badStampMarks[i]; b.life -= 0.04;
+          if (b.life <= 0) { badStampMarks.splice(i, 1); continue; }
+          ctx.save(); ctx.globalAlpha = b.life * 0.55; ctx.fillStyle = "#d50000";
+          ctx.beginPath(); ctx.ellipse(b.x, b.y, 18, 12, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        }
+
+        const stampDt = now - stampHitTime;
+        const pressAmt = (stampDt >= 0 && stampDt < 0.17) ? (stampDt < 0.04 ? stampDt / 0.04 : 1 - (stampDt - 0.04) / 0.13) : 0;
+        drawStampTool(stampX, 326 + shakeY, pressAmt, beatBounce * 0.8);
+        drawParticlesAndTexts();
+
+        if (screenMode === "playing") {
+          let bt = "おしごと スタート！", bg = "#fff8e1", bd = "#8d6e63", bc = "#5d4037";
+          if (currentBar === 1) { bt = ["1...", "2...", "3...", "ハイ！"][Math.max(0, Math.min(3, Math.floor(currentBeat - 4)))]; bg = "#fff3e0"; bd = "#ef6c00"; bc = "#e65100"; }
+          else if (currentBar >= 2 && currentBar < totalBars - 1) {
+            if (S2_BARS[currentBar - 2] === "triple") { bt = "合図のあと 3れんおし！"; bg = "#fce4ec"; bd = "#e91e63"; bc = "#ad1457"; }
+            else { bt = "書類が来たら ポンッ！"; bg = "#e3f2fd"; bd = "#1e88e5"; bc = "#0d47a1"; }
+          } else if (finishedTriggered) { bt = "おしごと かんりょう！"; bg = "#e8f5e9"; bd = "#2e7d32"; bc = "#1b5e20"; }
+          drawBanner(bt, bg, bd, bc);
+          drawCommonBottomHUD(currentBeat, currentBar <= 4, "「シュッ・ポン！」／「ピッ！ピッ！→ ポン・ポ・ポン！」");
+        }
+        ctx.restore();
+      }
+
+      function drawBanner(text, bg, border, color) {
+        ctx.save(); ctx.fillStyle = bg; ctx.strokeStyle = border; ctx.lineWidth = 4;
+        drawRoundedRect(60, 74, 300, 44, 22); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = color; ctx.font = "900 19px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(text, 210, 97); ctx.restore();
+      }
+
+      function drawCommonBottomHUD(currentBeat, showTip, tipText) {
+        if (combo >= 2) {
+          ctx.save(); ctx.font = "900 22px sans-serif"; ctx.textAlign = "right"; ctx.lineWidth = 5; ctx.strokeStyle = "#fff";
+          ctx.strokeText(combo + " コンボ！", 396, 634); ctx.fillStyle = "#ff6f00"; ctx.fillText(combo + " コンボ！", 396, 634); ctx.restore();
+        }
+        const progress = Math.max(0, Math.min(1, currentBeat / ((totalBars - 1) * 4)));
+        ctx.fillStyle = "rgba(255, 255, 255, 0.72)"; drawRoundedRect(45, 682, 330, 14, 7); ctx.fill();
+        ctx.fillStyle = activeStage === 1 ? "#ff7043" : "#e91e63"; drawRoundedRect(45, 682, Math.max(14, 330 * progress), 14, 7); ctx.fill();
+        if (showTip) {
+          ctx.fillStyle = "rgba(65, 35, 12, 0.85)"; ctx.font = "bold 12.5px sans-serif"; ctx.textAlign = "center";
+          ctx.fillText(tipText, 210, 662);
+        }
+      }
+
+      function drawParticlesAndTexts() {
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx; p.y += p.vy; p.vy += 0.25; p.rot += p.vRot; p.life -= p.decay;
+          if (p.life <= 0) { particles.splice(i, 1); continue; }
+          ctx.save(); ctx.globalAlpha = p.life;
+          if (p.star) drawStar(p.x, p.y, p.size, p.color);
+          else { ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.color; ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.7); }
+          ctx.restore();
+        }
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i]; ft.y += ft.vy; ft.life -= 0.032;
+          if (ft.life <= 0) { floatingTexts.splice(i, 1); continue; }
+          ctx.save(); ctx.globalAlpha = Math.min(1, ft.life * 1.4); ctx.font = "900 22px sans-serif"; ctx.textAlign = "center";
+          ctx.lineWidth = 5; ctx.strokeStyle = "#fff"; ctx.strokeText(ft.text, ft.x, ft.y);
+          ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y); ctx.restore();
+        }
+      }
+
+      refreshMenuUI();
       requestAnimationFrame(loop);
     })();
   </script>
